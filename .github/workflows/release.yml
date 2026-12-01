@@ -1,0 +1,47 @@
+name: Release Obsidian plugin
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify tag matches manifest version
+        run: |
+          MANIFEST_VERSION=$(node -p "require('./manifest.json').version")
+          if [ "$MANIFEST_VERSION" != "${{ github.ref_name }}" ]; then
+            echo "Tag (${{ github.ref_name }}) does not match manifest.json version ($MANIFEST_VERSION)"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run all
+      - run: npm run build
+      - name: Package zip archive
+        run: |
+          mkdir -p pustakam
+          cp main.js manifest.json styles.css pustakam/
+          zip -r "pustakam-${{ github.ref_name }}.zip" pustakam
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          files: |
+            main.js
+            manifest.json
+            styles.css
+            pustakam-${{ github.ref_name }}.zip

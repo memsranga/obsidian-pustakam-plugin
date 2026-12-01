@@ -18,7 +18,7 @@ export function executeObsidianCommand(app: App, commandId: string): void {
 
 export function getLeafContainerEl(leaf: WorkspaceLeaf): HTMLElement | null {
     const direct = (leaf as unknown as InternalWorkspaceLeaf).containerEl;
-    if (direct instanceof HTMLElement) return direct;
+    if (direct?.instanceOf(HTMLElement)) return direct;
     const viewEl = leaf.view?.containerEl;
     if (!viewEl) return null;
     return viewEl.closest<HTMLElement>(".workspace-leaf") ?? viewEl;

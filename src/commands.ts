@@ -9,13 +9,13 @@ const FONT_CYCLE: PageFont[] = ["default", "serif", "mono"];
 export function registerPustakamCommands(plugin: PustakamPlugin): void {
     plugin.addCommand({
         id: "open-quick-find",
-        name: "Quick Find (search pages and databases)",
+        name: "Quick find (search pages and databases)",
         callback: () => plugin.openQuickFind(),
     });
 
     plugin.addCommand({
         id: "open-sidebar",
-        name: "Focus Pustakam sidebar",
+        name: "Focus sidebar",
         callback: () => {
             void plugin.activateSidebarView();
         },
@@ -108,7 +108,7 @@ export function registerPustakamCommands(plugin: PustakamPlugin): void {
 
     plugin.addCommand({
         id: "cycle-page-font",
-        name: "Cycle page font (Default / Serif / Mono)",
+        name: "Cycle page font (default / serif / mono)",
         checkCallback: (checking) => {
             const file = plugin.app.workspace.getActiveFile();
             if (!(file instanceof TFile) || file.extension !== "md") {

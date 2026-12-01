@@ -29,9 +29,9 @@ export default class PustakamPlugin extends Plugin {
     pageEnhancer!: PageEnhancer;
     sidePeekManager!: SidePeekManager;
 
-    private sidebarRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+    private sidebarRefreshTimer: number | null = null;
     private convertingLeaves = new WeakSet<WorkspaceLeaf>();
-    private themedDocuments = new Set<Document>([document]);
+    private themedDocuments = new Set<Document>();
 
     async onload(): Promise<void> {
         await this.loadSettings();
@@ -93,7 +93,7 @@ export default class PustakamPlugin extends Plugin {
                 if (file instanceof TFile && file.extension === "base") {
                     menu.addItem((item) =>
                         item
-                            .setTitle("Open in Pustakam Database")
+                            .setTitle("Open in Pustakam database")
                             .setIcon("table-2")
                             .onClick(() => void this.openPath(file.path))
                     );
@@ -205,8 +205,8 @@ export default class PustakamPlugin extends Plugin {
     }
 
     onunload(): void {
-        if (this.sidebarRefreshTimer) {
-            clearTimeout(this.sidebarRefreshTimer);
+        if (this.sidebarRefreshTimer !== null) {
+            window.clearTimeout(this.sidebarRefreshTimer);
             this.sidebarRefreshTimer = null;
         }
         this.sidePeekManager.close();
@@ -275,7 +275,9 @@ export default class PustakamPlugin extends Plugin {
     }
 
     applyThemeSettings(): void {
-        this.themedDocuments.add(document);
+        const rootDoc = this.app.workspace.containerEl.ownerDocument;
+        if (rootDoc) this.themedDocuments.add(rootDoc);
+        this.themedDocuments.add(activeDocument);
         for (const doc of [...this.themedDocuments]) {
             if (!doc.defaultView || doc.defaultView.closed) {
                 this.themedDocuments.delete(doc);
@@ -398,8 +400,10 @@ export default class PustakamPlugin extends Plugin {
     }
 
     private scheduleSidebarRefresh(): void {
-        if (this.sidebarRefreshTimer) clearTimeout(this.sidebarRefreshTimer);
-        this.sidebarRefreshTimer = setTimeout(() => {
+        if (this.sidebarRefreshTimer !== null) {
+            window.clearTimeout(this.sidebarRefreshTimer);
+        }
+        this.sidebarRefreshTimer = window.setTimeout(() => {
             this.refreshSidebar();
         }, 120);
     }

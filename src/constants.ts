@@ -41,7 +41,7 @@ export const DEFAULT_SETTINGS: PustakamSettings = {
     favorites: [],
     expandedPaths: [],
     recentPaths: [],
-    hiddenFolders: ["attachments", ".obsidian"],
+    hiddenFolders: ["attachments"],
 };
 
 export const FRONTMATTER_KEYS = {

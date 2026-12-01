@@ -69,7 +69,10 @@ export class FolderNoteService {
             collapseFolderNotes: settings.collapseFolderNotes,
             showDatabaseRowsInSidebar: settings.showDatabaseRowsInSidebar,
             favorites: new Set(settings.favorites),
-            hiddenFolders: new Set(settings.hiddenFolders),
+            hiddenFolders: new Set([
+                ...settings.hiddenFolders,
+                this.app.vault.configDir,
+            ]),
         });
     }
 
@@ -102,7 +105,10 @@ export class FolderNoteService {
     }[] {
         if (!this.isFolderNote(file) || !file.parent) return [];
         const folder = file.parent;
-        const hidden = new Set(this.getSettings().hiddenFolders);
+        const hidden = new Set([
+            ...this.getSettings().hiddenFolders,
+            this.app.vault.configDir,
+        ]);
         const results: {
             file: TFile;
             title: string;

@@ -1,22 +1,22 @@
 export function autoResize(node: HTMLTextAreaElement, _value?: string) {
     const resize = () => {
-        node.style.height = "auto";
+        node.style.removeProperty("height");
         if (node.scrollHeight > 0) {
-            node.style.height = `${node.scrollHeight}px`;
+            node.setCssProps({ height: `${node.scrollHeight}px` });
         }
     };
     resize();
     queueMicrotask(resize);
-    const rafId = requestAnimationFrame(resize);
+    const rafId = window.requestAnimationFrame(resize);
     const ro = new ResizeObserver(resize);
     ro.observe(node);
     return {
         update() {
             resize();
-            requestAnimationFrame(resize);
+            window.requestAnimationFrame(resize);
         },
         destroy() {
-            cancelAnimationFrame(rafId);
+            window.cancelAnimationFrame(rafId);
             ro.disconnect();
         },
     };

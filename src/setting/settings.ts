@@ -99,7 +99,7 @@ export class PustakamSettingTab extends PluginSettingTab {
         return [
             {
                 type: "group",
-                heading: "Appearance & Typography",
+                heading: "Appearance & typography",
                 items: [
                     this.toggle(
                         "Enable Pustakam theme",
@@ -159,7 +159,7 @@ export class PustakamSettingTab extends PluginSettingTab {
             },
             {
                 type: "group",
-                heading: "Navigation & Page Nesting",
+                heading: "Navigation & page nesting",
                 items: [
                     this.toggle(
                         "Show Pustakam sidebar on startup",
@@ -183,18 +183,18 @@ export class PustakamSettingTab extends PluginSettingTab {
                     ),
                     {
                         name: "Hidden folders",
-                        desc: "One folder name per line to hide from the sidebar and Quick Find.",
+                        desc: "One folder name per line to hide from the sidebar and Quick find.",
                         control: {
                             type: "textarea",
                             key: "hiddenFoldersText",
-                            placeholder: "attachments\n.obsidian",
+                            placeholder: `attachments\n${this.app.vault.configDir}`,
                         },
                     },
                 ],
             },
             {
                 type: "group",
-                heading: "Pages & Slash Commands",
+                heading: "Pages & slash commands",
                 items: [
                     this.toggle(
                         "Show page header",
@@ -222,12 +222,12 @@ export class PustakamSettingTab extends PluginSettingTab {
             },
             {
                 type: "group",
-                heading: "Databases & Drawers",
+                heading: "Databases & drawers",
                 items: [
                     this.toggle(
-                        "Open .base files in Pustakam Database View",
+                        "Open .base files in Pustakam database view",
                         "interceptBaseFiles",
-                        "Automatically display .base databases using Pustakam's Table, Board, Gallery, and List views."
+                        "Automatically display .base databases using Pustakam's table, board, gallery, and list views."
                     ),
                     this.dropdown(
                         "Default row peek mode",

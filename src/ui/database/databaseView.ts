@@ -10,7 +10,7 @@ interface DatabaseComponentExports {
 
 export class PustakamDatabaseView extends FileView {
     private component: DatabaseComponentExports | null = null;
-    private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    private refreshTimer: number | null = null;
 
     constructor(
         leaf: WorkspaceLeaf,
@@ -60,8 +60,10 @@ export class PustakamDatabaseView extends FileView {
     }
 
     scheduleReload(): void {
-        if (this.refreshTimer) clearTimeout(this.refreshTimer);
-        this.refreshTimer = setTimeout(() => {
+        if (this.refreshTimer !== null) {
+            window.clearTimeout(this.refreshTimer);
+        }
+        this.refreshTimer = window.setTimeout(() => {
             void this.component?.reload();
         }, 180);
     }
@@ -81,8 +83,8 @@ export class PustakamDatabaseView extends FileView {
     }
 
     private async unmountDatabase(): Promise<void> {
-        if (this.refreshTimer) {
-            clearTimeout(this.refreshTimer);
+        if (this.refreshTimer !== null) {
+            window.clearTimeout(this.refreshTimer);
             this.refreshTimer = null;
         }
         if (this.component) {

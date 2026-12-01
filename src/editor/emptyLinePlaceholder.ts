@@ -21,11 +21,11 @@ class PlaceholderWidget extends WidgetType {
     }
 
     toDOM(): HTMLElement {
-        const span = document.createElement("span");
-        span.className = this.cls;
-        span.textContent = this.text;
-        span.setAttribute("aria-hidden", "true");
-        return span;
+        return createSpan({
+            cls: this.cls,
+            text: this.text,
+            attr: { "aria-hidden": "true" },
+        });
     }
 
     ignoreEvent(): boolean {

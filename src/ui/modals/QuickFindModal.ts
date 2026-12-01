@@ -33,7 +33,10 @@ export class QuickFindModal extends FuzzySuggestModal<QuickFindItem> {
         this.plugin.settings.recentPaths.forEach((p, idx) =>
             recentIndex.set(p, idx)
         );
-        const hidden = new Set(this.plugin.settings.hiddenFolders);
+        const hidden = new Set([
+            ...this.plugin.settings.hiddenFolders,
+            this.app.vault.configDir,
+        ]);
 
         const items: QuickFindItem[] = [];
         for (const file of this.app.vault.getFiles()) {

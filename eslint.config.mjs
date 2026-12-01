@@ -1,24 +1,26 @@
 import svelteParser from "svelte-eslint-parser";
 import tsParser from "@typescript-eslint/parser";
-import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
 import eslintPluginSvelte from "eslint-plugin-svelte";
-import { defineConfig } from "eslint/config";
+import obsidianmd from "eslint-plugin-obsidianmd";
+import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig(
-    {
-        ignores: [
-            "**/node_modules/",
-            "**/main.js",
-            "**/styles.css",
-            "eslint.config.mjs",
-            "esbuild.config.mjs",
-        ],
-    },
-    eslint.configs.recommended,
-    ...tseslint.configs.recommendedTypeChecked,
+    globalIgnores([
+        "node_modules",
+        "dist",
+        "coverage",
+        "main.js",
+        "styles.css",
+        "data.json",
+        "eslint.config.mjs",
+        "esbuild.config.mjs",
+        "version-bump.mjs",
+    ]),
+    ...obsidianmd.configs.recommended,
     ...eslintPluginSvelte.configs["flat/prettier"],
     {
+        files: ["**/*.ts"],
         languageOptions: {
             parserOptions: {
                 projectService: true,
@@ -39,6 +41,34 @@ export default defineConfig(
                     ignoreRestSiblings: true,
                 },
             ],
+            "obsidianmd/ui/sentence-case": [
+                "warn",
+                {
+                    brands: [
+                        "Obsidian",
+                        "GitHub",
+                        "Pustakam",
+                        "Notion",
+                        "Evernote",
+                        "Lucide",
+                        "Lyon",
+                        "Georgia",
+                        "Menlo",
+                        "iA Writer",
+                    ],
+                    acronyms: [
+                        "URL",
+                        "PDF",
+                        "ISO",
+                        "UI",
+                        "UX",
+                        "CSS",
+                        "HTML",
+                        "YAML",
+                        "OK",
+                    ],
+                },
+            ],
         },
     },
     {
@@ -49,15 +79,33 @@ export default defineConfig(
     },
     {
         files: ["**/*.svelte"],
+        plugins: {
+            "@typescript-eslint": tseslint.plugin,
+        },
         languageOptions: {
             parser: svelteParser,
             parserOptions: {
+                projectService: true,
+                tsconfigRootDir: import.meta.dirname,
                 extraFileExtensions: [".svelte"],
                 parser: tsParser,
             },
         },
         rules: {
             "no-undef": "off",
+            "@typescript-eslint/switch-exhaustiveness-check": "error",
+            "@typescript-eslint/no-unused-vars": [
+                "error",
+                {
+                    args: "all",
+                    argsIgnorePattern: "^_",
+                    caughtErrors: "all",
+                    caughtErrorsIgnorePattern: "^_",
+                    destructuredArrayIgnorePattern: "^_",
+                    varsIgnorePattern: "^_",
+                    ignoreRestSiblings: true,
+                },
+            ],
         },
     }
 );
