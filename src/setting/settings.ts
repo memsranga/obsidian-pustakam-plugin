@@ -1,0 +1,298 @@
+import {
+    Notice,
+    PluginSettingTab,
+    type App,
+    type SettingDefinition,
+    type SettingDefinitionItem,
+} from "obsidian";
+import { DEFAULT_SETTINGS } from "src/constants";
+import type PustakamPlugin from "src/main";
+import { getThemeDropdownOptions } from "src/themes/themeRegistry";
+import type { PustakamSettings } from "src/types";
+
+const validateWidth = (value: number): string | undefined =>
+    Number.isInteger(value) && value >= 520 && value <= 1200
+        ? undefined
+        : "Enter a whole pixel width between 520 and 1200.";
+
+const validatePeekWidth = (value: number): string | undefined =>
+    Number.isInteger(value) && value >= 380 && value <= 1200
+        ? undefined
+        : "Enter a whole pixel width between 380 and 1200.";
+
+export class PustakamSettingTab extends PluginSettingTab {
+    icon = "book-open";
+
+    constructor(
+        app: App,
+        private plugin: PustakamPlugin
+    ) {
+        super(app, plugin);
+    }
+
+    private get settings(): PustakamSettings {
+        return this.plugin.settings;
+    }
+
+    private toggle(
+        name: string,
+        key: keyof PustakamSettings,
+        desc?: string,
+        options?: { visible?: () => boolean; disabled?: () => boolean }
+    ): SettingDefinition {
+        return {
+            name,
+            desc,
+            visible: options?.visible,
+            control: { type: "toggle", key, disabled: options?.disabled },
+        };
+    }
+
+    private dropdown(
+        name: string,
+        key: keyof PustakamSettings,
+        options: Record<string, string>,
+        desc?: string,
+        predicates?: { visible?: () => boolean; disabled?: () => boolean }
+    ): SettingDefinition {
+        return {
+            name,
+            desc,
+            visible: predicates?.visible,
+            control: {
+                type: "dropdown",
+                key,
+                options,
+                disabled: predicates?.disabled,
+            },
+        };
+    }
+
+    getControlValue(key: string): unknown {
+        if (key === "hiddenFoldersText") {
+            return this.settings.hiddenFolders.join("\n");
+        }
+        return (this.settings as unknown as Record<string, unknown>)[key];
+    }
+
+    async setControlValue(key: string, value: unknown): Promise<void> {
+        if (key === "hiddenFoldersText") {
+            const raw = typeof value === "string" ? value : "";
+            this.settings.hiddenFolders = raw
+                .split("\n")
+                .map((s) => s.trim())
+                .filter(Boolean);
+        } else {
+            (this.settings as unknown as Record<string, unknown>)[key] = value;
+        }
+        await this.plugin.saveSettings();
+        this.plugin.registerThemedDocument(this.containerEl?.ownerDocument);
+        this.plugin.applyThemeSettings();
+        this.plugin.refreshAllViews();
+    }
+
+    getSettingDefinitions(): SettingDefinitionItem[] {
+        this.plugin.registerThemedDocument(this.containerEl?.ownerDocument);
+        const themeEnabled = () => this.settings.enablePustakamTheme;
+        const headerDisabled = () => !this.settings.showPageHeader;
+
+        return [
+            {
+                type: "group",
+                heading: "Appearance & Typography",
+                items: [
+                    this.toggle(
+                        "Enable Pustakam theme",
+                        "enablePustakamTheme",
+                        "Apply a Pustakam workspace theme. Turn off to keep Obsidian's own theme untouched."
+                    ),
+                    this.dropdown(
+                        "Theme",
+                        "theme",
+                        getThemeDropdownOptions(),
+                        "Visual theme preset applied to the workspace.",
+                        { visible: themeEnabled }
+                    ),
+                    this.dropdown(
+                        "Default page font",
+                        "defaultFont",
+                        {
+                            default: "Default (Sans-serif)",
+                            serif: "Serif (Lyon / Georgia)",
+                            mono: "Mono (iA Writer / Menlo)",
+                        },
+                        "Default typography for pages that do not set pustakam-font in frontmatter.",
+                        { visible: themeEnabled }
+                    ),
+                    this.toggle(
+                        "Small text by default",
+                        "defaultSmallText",
+                        "Use compact 14px body text and 32px page title scale by default.",
+                        { visible: themeEnabled }
+                    ),
+                    this.toggle(
+                        "Full width by default",
+                        "defaultFullWidth",
+                        "Expand page content across the pane instead of centering to the readable column.",
+                        { visible: themeEnabled }
+                    ),
+                    {
+                        name: "Standard page width (px)",
+                        desc: "Centered column width for standard pages. Default is 708px.",
+                        visible: themeEnabled,
+                        control: {
+                            type: "number",
+                            key: "standardPageWidthPx",
+                            min: 520,
+                            max: 1200,
+                            step: 10,
+                            validate: validateWidth,
+                        },
+                    },
+                    this.toggle(
+                        "Hide Obsidian left ribbon",
+                        "hideObsidianRibbon",
+                        "Hide the slim Obsidian icon strip on the far left for a cleaner sidebar edge.",
+                        { visible: themeEnabled }
+                    ),
+                ],
+            },
+            {
+                type: "group",
+                heading: "Navigation & Page Nesting",
+                items: [
+                    this.toggle(
+                        "Show Pustakam sidebar on startup",
+                        "showSidebarOnStartup",
+                        "Automatically reveal the Pustakam nested page tree in the left sidebar."
+                    ),
+                    this.toggle(
+                        "Collapse folder-notes into nested pages",
+                        "collapseFolderNotes",
+                        "Display Folder/Folder.md and Folder/Folder.base as single expandable nested pages."
+                    ),
+                    this.toggle(
+                        "Show database rows in sidebar tree",
+                        "showDatabaseRowsInSidebar",
+                        "Include individual database row notes underneath database nodes in the sidebar."
+                    ),
+                    this.toggle(
+                        "Show top breadcrumb bar",
+                        "showBreadcrumbs",
+                        "Replace Obsidian's header bar with back/forward controls, breadcrumbs, favorites, and page style menu."
+                    ),
+                    {
+                        name: "Hidden folders",
+                        desc: "One folder name per line to hide from the sidebar and Quick Find.",
+                        control: {
+                            type: "textarea",
+                            key: "hiddenFoldersText",
+                            placeholder: "attachments\n.obsidian",
+                        },
+                    },
+                ],
+            },
+            {
+                type: "group",
+                heading: "Pages & Slash Commands",
+                items: [
+                    this.toggle(
+                        "Show page header",
+                        "showPageHeader",
+                        "Display full-bleed cover, icon picker, editable title, and inline properties above note content."
+                    ),
+                    this.toggle(
+                        "Show page properties by default",
+                        "showPageProperties",
+                        "Render frontmatter properties as inline property rows under the page title.",
+                        { disabled: headerDisabled }
+                    ),
+                    this.toggle(
+                        "Show child subpage links",
+                        "showSubpageList",
+                        "Display clickable child page chips under the header on folder-note parent pages.",
+                        { disabled: headerDisabled }
+                    ),
+                    this.toggle(
+                        "Enable slash commands (/)",
+                        "enableSlashCommands",
+                        "Type / in the editor to insert headings, to-do lists, toggles, callouts, tables, subpages, and databases."
+                    ),
+                ],
+            },
+            {
+                type: "group",
+                heading: "Databases & Drawers",
+                items: [
+                    this.toggle(
+                        "Open .base files in Pustakam Database View",
+                        "interceptBaseFiles",
+                        "Automatically display .base databases using Pustakam's Table, Board, Gallery, and List views."
+                    ),
+                    this.dropdown(
+                        "Default row peek mode",
+                        "defaultPeekMode",
+                        {
+                            side: "Side peek drawer",
+                            center: "Center peek modal",
+                            full: "Full page",
+                        },
+                        "How database rows open when clicked."
+                    ),
+                    {
+                        name: "Side peek drawer width (px)",
+                        desc: "Initial width of the resizable right-hand side peek drawer.",
+                        control: {
+                            type: "number",
+                            key: "sidePeekWidthPx",
+                            min: 380,
+                            max: 1200,
+                            step: 20,
+                            validate: validatePeekWidth,
+                        },
+                    },
+                ],
+            },
+            {
+                type: "group",
+                heading: "Reset",
+                items: [
+                    {
+                        name: "Reset preferences to defaults",
+                        desc: "Restore all Pustakam preferences to their default values while keeping favorites and expanded folders.",
+                        render: (setting) => {
+                            this.plugin.registerThemedDocument(
+                                setting.settingEl.ownerDocument
+                            );
+                            setting.addButton((btn) =>
+                                btn.setButtonText("Reset").onClick(async () => {
+                                    const {
+                                        favorites,
+                                        expandedPaths,
+                                        recentPaths,
+                                    } = this.plugin.settings;
+                                    this.plugin.settings = {
+                                        ...DEFAULT_SETTINGS,
+                                        favorites,
+                                        expandedPaths,
+                                        recentPaths,
+                                        hiddenFolders: [
+                                            ...DEFAULT_SETTINGS.hiddenFolders,
+                                        ],
+                                    };
+                                    await this.plugin.saveSettings();
+                                    this.plugin.applyThemeSettings();
+                                    this.plugin.refreshAllViews();
+                                    this.update();
+                                    new Notice(
+                                        "Pustakam preferences reset to defaults."
+                                    );
+                                })
+                            );
+                        },
+                    },
+                ],
+            },
+        ];
+    }
+}

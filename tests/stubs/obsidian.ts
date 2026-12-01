@@ -1,0 +1,45 @@
+export class Notice {
+    constructor(
+        public message?: string,
+        public timeout?: number
+    ) {}
+}
+
+export class TAbstractFile {
+    path = "";
+    name = "";
+}
+
+export class TFile extends TAbstractFile {
+    basename = "";
+    extension = "";
+    stat = { ctime: 0, mtime: 0, size: 0 };
+
+    constructor(path = "") {
+        super();
+        this.path = path;
+        const parts = path.split("/");
+        this.name = parts[parts.length - 1] ?? path;
+        const dotIndex = this.name.lastIndexOf(".");
+        this.basename =
+            dotIndex >= 0 ? this.name.slice(0, dotIndex) : this.name;
+        this.extension = dotIndex >= 0 ? this.name.slice(dotIndex + 1) : "";
+    }
+}
+
+export class TFolder extends TAbstractFile {
+    children: TAbstractFile[] = [];
+
+    constructor(path = "") {
+        super();
+        this.path = path;
+        const parts = path.split("/");
+        this.name = parts[parts.length - 1] ?? path;
+    }
+
+    isRoot(): boolean {
+        return this.path === "" || this.path === "/";
+    }
+}
+
+export function setIcon(_el: HTMLElement, _iconId: string): void {}

@@ -1,0 +1,166 @@
+.modal.pustakam-quick-find-modal {
+    width: 640px !important;
+    max-width: 90vw !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+    background-color: var(--n-bg-elevated) !important;
+    box-shadow: var(--n-shadow-popover) !important;
+    border: none !important;
+    overflow: hidden;
+    font-family: var(--pustakam-font-sans);
+}
+
+.modal.pustakam-quick-find-modal .prompt-input-container {
+    border-bottom: 1px solid var(--n-border);
+    padding: 6px 14px;
+}
+
+.modal.pustakam-quick-find-modal .prompt-input {
+    border: none !important;
+    background: transparent !important;
+    font-size: 16px !important;
+    color: var(--n-text) !important;
+    padding: 10px 6px !important;
+    box-shadow: none !important;
+}
+
+.modal.pustakam-quick-find-modal .prompt-results {
+    padding: 6px;
+    max-height: 420px;
+}
+
+.pustakam-qf-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+}
+
+.pustakam-qf-icon {
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 16px;
+    color: var(--n-text-secondary);
+}
+
+.pustakam-qf-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.pustakam-qf-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.pustakam-qf-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--n-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pustakam-qf-path {
+    font-size: 12px;
+    color: var(--n-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pustakam-qf-badge {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: var(--n-bg-hover);
+    color: var(--n-text-muted);
+}
+
+.pustakam-popover {
+    background-color: var(--n-bg-elevated);
+    border-radius: 8px;
+    box-shadow: var(--n-shadow-popover);
+    color: var(--n-text);
+    font-family: var(--pustakam-font-sans);
+    font-size: 13.5px;
+    z-index: 60;
+}
+
+.pustakam-inline-db {
+    margin: 14px 0;
+    border: 1px solid var(--n-border);
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: var(--n-bg);
+}
+
+.pustakam-scope .pustakam-btn {
+    appearance: none;
+    border: none;
+    background-color: transparent;
+    color: var(--n-text-secondary);
+    font-family: var(--pustakam-font-sans);
+    font-size: 13px;
+    line-height: 1;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition:
+        background-color 0.1s ease,
+        color 0.1s ease;
+    box-shadow: none;
+}
+
+.pustakam-scope .pustakam-btn:hover {
+    background-color: var(--n-bg-hover);
+    color: var(--n-text);
+}
+
+.pustakam-scope .pustakam-btn.is-active {
+    background-color: var(--n-accent-soft);
+    color: var(--n-accent);
+}
+
+.pustakam-scope .pustakam-btn-primary {
+    background-color: var(--n-accent) !important;
+    color: #ffffff !important;
+    font-weight: 500;
+    padding: 0 11px;
+    height: 28px;
+    border-radius: 5px;
+}
+
+.pustakam-scope .pustakam-btn-primary:hover {
+    background-color: var(--n-accent-hover) !important;
+    color: #ffffff !important;
+}
+
+.pustakam-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.pustakam-scroll::-webkit-scrollbar-thumb {
+    background-color: var(--n-border-strong);
+    border-radius: 999px;
+}
+
+.pustakam-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: var(--n-text-muted);
+}
+
+.pustakam-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}

@@ -1,0 +1,381 @@
+body.pustakam-theme {
+    --font-interface-theme: var(--pustakam-font-sans);
+    --font-text-theme: var(--pustakam-font-sans);
+    --font-monospace-theme: var(--pustakam-font-mono);
+
+    --background-primary: var(--n-bg);
+    --background-primary-alt: var(--n-bg-code);
+    --background-secondary: var(--n-bg-sidebar);
+    --background-secondary-alt: var(--n-bg-sidebar);
+    --background-modifier-hover: var(--n-bg-hover);
+    --background-modifier-active-hover: var(--n-bg-active);
+    --background-modifier-border: var(--n-border);
+    --background-modifier-border-hover: var(--n-border-strong);
+    --background-modifier-border-focus: var(--n-accent);
+
+    --text-normal: var(--n-text);
+    --text-muted: var(--n-text-secondary);
+    --text-faint: var(--n-text-muted);
+    --text-accent: var(--n-accent);
+    --text-accent-hover: var(--n-accent-hover);
+    --interactive-accent: var(--n-accent);
+    --interactive-accent-hover: var(--n-accent-hover);
+
+    --divider-color: var(--n-border);
+    --divider-width: 1px;
+    --header-height: 40px;
+    --tab-width: 200px;
+    --tab-max-width: 220px;
+    --tab-background-active: var(--n-bg);
+    --tab-container-background: var(--n-bg);
+    --titlebar-background: var(--n-bg);
+    --titlebar-background-focused: var(--n-bg);
+    --ribbon-background: var(--n-bg-sidebar);
+    --ribbon-background-collapsed: var(--n-bg-sidebar);
+
+    --h1-size: 1.875em;
+    --h2-size: 1.5em;
+    --h3-size: 1.25em;
+    --h4-size: 1.05em;
+    --h1-weight: 600;
+    --h2-weight: 600;
+    --h3-weight: 600;
+    --h1-line-height: 1.3;
+    --h2-line-height: 1.3;
+    --h3-line-height: 1.3;
+    --inline-title-size: 2.5rem;
+    --inline-title-weight: 700;
+    --inline-title-line-height: 1.2;
+    --font-text-size: 16px;
+    --line-height-normal: 1.5;
+
+    --file-line-width: var(--pustakam-page-width);
+    --file-margins: 0 var(--pustakam-page-gutter);
+
+    --checkbox-radius: 3px;
+    --checkbox-size: 16px;
+    --checkbox-color: var(--n-accent);
+    --checkbox-color-hover: var(--n-accent-hover);
+    --checkbox-border-color: var(--n-text-secondary);
+
+    --blockquote-border-thickness: 3px;
+    --blockquote-border-color: var(--n-text);
+    --blockquote-background-color: transparent;
+
+    --code-background: var(--n-bg-code);
+    --code-normal: var(--n-text-code);
+    --code-radius: 4px;
+    --hr-color: var(--n-border);
+    --hr-thickness: 1px;
+    --indentation-guide-color: var(--n-border);
+    --indentation-guide-color-active: var(--n-border-strong);
+
+    --nav-item-size: 14px;
+    --nav-item-weight: 500;
+    --nav-item-color: var(--n-text-secondary);
+    --nav-item-color-hover: var(--n-text);
+    --nav-item-color-active: var(--n-text);
+    --nav-item-background-hover: var(--n-bg-hover);
+    --nav-item-background-active: var(--n-bg-active);
+    --nav-item-padding: 4px 8px;
+}
+
+body.pustakam-theme.pustakam-hide-ribbon
+    .horizontal-main-container
+    > .workspace-ribbon,
+body.pustakam-theme.pustakam-hide-ribbon .workspace-ribbon,
+body.pustakam-theme.pustakam-hide-ribbon .side-dock-ribbon {
+    display: none !important;
+    width: 0 !important;
+}
+
+body.pustakam-theme.pustakam-hide-ribbon.is-hidden-frameless
+    .workspace-split.mod-left-split
+    .workspace-tab-header-container {
+    padding-left: 86px;
+}
+
+body.pustakam-theme .status-bar {
+    display: none !important;
+}
+
+body.pustakam-theme.pustakam-font-serif {
+    --font-text-theme: var(--pustakam-font-serif);
+}
+
+body.pustakam-theme.pustakam-font-mono {
+    --font-text-theme: var(--pustakam-font-mono);
+}
+
+body.pustakam-theme .workspace-split.mod-left-split {
+    background-color: var(--n-bg-sidebar);
+    border-right: 1px solid var(--n-border);
+}
+
+body.pustakam-theme
+    .workspace-split.mod-left-split
+    .workspace-tab-header-container {
+    background-color: var(--n-bg-sidebar);
+    border-bottom: none;
+    height: var(--header-height);
+    align-items: center;
+}
+
+body.pustakam-theme
+    .workspace-split.mod-left-split
+    .workspace-tab-header-container-inner {
+    align-items: center;
+    gap: 4px;
+}
+
+body.pustakam-theme .workspace-split.mod-left-split .workspace-tab-header {
+    height: 28px;
+    min-width: 30px;
+    padding: 0 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    color: var(--n-text-muted);
+    transition:
+        background-color 0.1s ease,
+        color 0.1s ease;
+}
+
+body.pustakam-theme
+    .workspace-split.mod-left-split
+    .workspace-tab-header-inner {
+    height: 100%;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.pustakam-theme
+    .workspace-split.mod-left-split
+    .workspace-tab-header
+    .workspace-tab-header-inner-icon {
+    color: inherit;
+    opacity: 1;
+}
+
+body.pustakam-theme
+    .workspace-split.mod-left-split
+    .workspace-tab-header:hover {
+    background-color: var(--n-bg-hover);
+    color: var(--n-text);
+}
+
+body.pustakam-theme
+    .workspace-split.mod-left-split
+    .workspace-tab-header.is-active {
+    background-color: var(--n-bg-active);
+    color: var(--n-text);
+    box-shadow: inset 0 0 0 1px var(--n-border);
+}
+
+body.pustakam-theme
+    .workspace-split.mod-left-split
+    .workspace-tab-header.is-active
+    .workspace-tab-header-inner-icon {
+    color: var(--n-text);
+    opacity: 1;
+}
+
+body.pustakam-theme .workspace-sidedock-vault-profile {
+    background-color: var(--n-bg-sidebar);
+    border-top: 1px solid var(--n-border);
+    padding: 6px 10px;
+}
+
+body.pustakam-theme .workspace-split.mod-root .workspace-tab-header-container {
+    background-color: var(--n-bg);
+    border-bottom: 1px solid var(--n-border);
+    padding: 0 8px;
+    height: var(--header-height);
+    align-items: center;
+}
+
+body.pustakam-theme
+    .workspace-split.mod-root
+    .workspace-tab-header-container-inner {
+    align-items: center;
+    gap: 3px;
+    padding: 0;
+    margin: 0;
+    height: 100%;
+}
+
+body.pustakam-theme .workspace-split.mod-root .workspace-tab-header {
+    background-color: transparent !important;
+    border-radius: 7px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+    flex: 1 1 0 !important;
+    min-width: 100px;
+    max-width: var(--tab-max-width) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-self: center;
+    box-shadow: none !important;
+    transition: background-color 0.1s ease;
+}
+
+body.pustakam-theme .workspace-split.mod-root .workspace-tab-header:hover {
+    background-color: var(--n-bg-subtle) !important;
+}
+
+body.pustakam-theme .workspace-split.mod-root .workspace-tab-header::before,
+body.pustakam-theme .workspace-split.mod-root .workspace-tab-header::after,
+body.pustakam-theme
+    .workspace-split.mod-root
+    .workspace-tab-header-inner::after {
+    display: none !important;
+}
+
+body.pustakam-theme .workspace-split.mod-root .workspace-tab-header.is-active {
+    background-color: var(--n-bg-active) !important;
+    color: var(--n-text);
+    box-shadow: inset 0 0 0 1px var(--n-border) !important;
+}
+
+body.pustakam-theme .workspace-split.mod-root .workspace-tab-header-inner {
+    height: 30px;
+    width: 100%;
+    padding: 0 8px 0 10px;
+    border-radius: 7px;
+    gap: 6px;
+}
+
+body.pustakam-theme
+    .workspace-split.mod-root
+    .workspace-tab-header-inner-title {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--n-text-secondary);
+}
+
+body.pustakam-theme
+    .workspace-split.mod-root
+    .workspace-tab-header.is-active
+    .workspace-tab-header-inner-title {
+    color: var(--n-text);
+    font-weight: 600;
+}
+
+body.pustakam-theme
+    .workspace-split.mod-root
+    .workspace-tab-header:not(.is-active):not(:hover)
+    .workspace-tab-header-inner-close-button {
+    opacity: 0;
+}
+
+body.pustakam-theme .workspace-split.mod-root .workspace-tab-header-new-tab {
+    align-self: center;
+    margin-left: 2px;
+}
+
+.workspace-leaf-content[data-type="pustakam-sidebar-view"] .view-content {
+    padding: 0;
+    background-color: var(--n-bg-sidebar);
+    overflow: hidden;
+}
+
+.workspace-leaf-content[data-type="pustakam-database-view"] .view-content {
+    padding: 0;
+    background-color: var(--n-bg);
+    overflow: hidden;
+}
+
+.pustakam-leaf-has-topbar > .view-header {
+    display: none !important;
+}
+
+.workspace-leaf.pustakam-leaf-has-peek,
+.pustakam-leaf-has-peek {
+    position: relative !important;
+}
+
+.pustakam-peek-host {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 45;
+}
+
+/* Preferences / Settings Window Styling */
+body.pustakam-theme .modal.mod-settings,
+body.pustakam-theme .vertical-tabs-container {
+    background-color: var(--n-bg);
+    color: var(--n-text);
+    font-family: var(--pustakam-font-sans);
+}
+
+body.pustakam-theme .vertical-tab-header {
+    background-color: var(--n-bg-sidebar);
+    border-right: 1px solid var(--n-border);
+    padding: 8px 6px;
+}
+
+body.pustakam-theme .vertical-tab-header-group-title {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--n-text-muted);
+    padding: 8px 10px 4px;
+}
+
+body.pustakam-theme .vertical-tab-nav-item {
+    border-radius: 6px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--n-text-nav);
+    padding: 5px 10px;
+    margin: 1px 0;
+}
+
+body.pustakam-theme .vertical-tab-nav-item:hover {
+    background-color: var(--n-bg-hover);
+    color: var(--n-text);
+}
+
+body.pustakam-theme .vertical-tab-nav-item.is-active {
+    background-color: var(--n-bg-active);
+    color: var(--n-text);
+    font-weight: 600;
+}
+
+body.pustakam-theme .vertical-tab-content-container,
+body.pustakam-theme .vertical-tab-content {
+    background-color: var(--n-bg);
+}
+
+body.pustakam-theme .setting-item {
+    border-top-color: var(--n-border);
+}
+
+body.pustakam-theme .setting-item-heading .setting-item-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--n-text);
+}
+
+body.pustakam-theme .setting-item-name {
+    color: var(--n-text);
+    font-size: 14px;
+}
+
+body.pustakam-theme .setting-item-description {
+    color: var(--n-text-secondary);
+    font-size: 12.5px;
+}
+
+body.pustakam-theme .checkbox-container {
+    background-color: var(--n-border-strong);
+}
+
+body.pustakam-theme .checkbox-container.is-enabled {
+    background-color: var(--n-accent);
+}

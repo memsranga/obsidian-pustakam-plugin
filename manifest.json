@@ -1,0 +1,10 @@
+{
+    "id": "pustakam",
+    "name": "Pustakam",
+    "version": "1.0.0",
+    "minAppVersion": "1.13.0",
+    "description": "Clean block-style workspace for Obsidian with refined typography, color tokens, nested page sidebar, popovers, slash commands, databases, views, filters, and side-peek drawers.",
+    "author": "memsranga",
+    "authorUrl": "https://github.com/memsranga/obsidian-pustakam-plugin",
+    "isDesktopOnly": false
+}

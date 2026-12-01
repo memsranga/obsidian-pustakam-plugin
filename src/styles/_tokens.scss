@@ -1,0 +1,147 @@
+:root {
+    --pustakam-font-sans: var(--font-interface, inherit);
+    --pustakam-font-serif: Georgia, ui-serif, serif;
+    --pustakam-font-mono: var(--font-monospace, monospace);
+    --pustakam-page-width: var(--file-line-width, 708px);
+    --pustakam-page-gutter: 96px;
+}
+
+body,
+.pustakam-scope {
+    --n-bg: var(--background-primary);
+    --n-bg-sidebar: var(--background-secondary);
+    --n-bg-elevated: var(--background-primary);
+    --n-bg-hover: var(--background-modifier-hover);
+    --n-bg-active: var(--background-modifier-active-hover);
+    --n-bg-code: var(--background-primary-alt);
+    --n-bg-subtle: var(--background-secondary);
+    --n-bg-backdrop: var(--background-modifier-cover, rgba(0, 0, 0, 0.5));
+
+    --n-text: var(--text-normal);
+    --n-text-nav: var(--nav-item-color, var(--text-normal));
+    --n-text-secondary: var(--text-muted);
+    --n-text-muted: var(--text-faint);
+    --n-text-faint: var(--text-faint);
+    --n-text-code: var(--code-normal, var(--text-accent));
+
+    --n-border: var(--background-modifier-border);
+    --n-border-strong: var(--background-modifier-border-hover);
+    --n-accent: var(--interactive-accent);
+    --n-accent-hover: var(--interactive-accent-hover);
+    --n-accent-soft: color-mix(
+        in srgb,
+        var(--interactive-accent) 14%,
+        transparent
+    );
+    --n-accent-border: color-mix(
+        in srgb,
+        var(--interactive-accent) 40%,
+        transparent
+    );
+    --n-danger: var(--text-error);
+
+    --n-shadow-popover: var(--shadow-l);
+    --n-shadow-card: var(--shadow-s);
+    --n-shadow-drawer: var(--shadow-l);
+
+    --n-pill-default-bg: var(--background-modifier-hover);
+    --n-pill-default-fg: var(--text-normal);
+    --n-pill-gray-bg: var(--background-modifier-hover);
+    --n-pill-gray-fg: var(--text-normal);
+    --n-pill-brown-bg: rgba(159, 107, 83, 0.2);
+    --n-pill-brown-fg: var(--text-normal);
+    --n-pill-orange-bg: rgba(217, 115, 13, 0.2);
+    --n-pill-orange-fg: var(--text-normal);
+    --n-pill-yellow-bg: rgba(203, 145, 47, 0.22);
+    --n-pill-yellow-fg: var(--text-normal);
+    --n-pill-green-bg: rgba(68, 131, 97, 0.22);
+    --n-pill-green-fg: var(--text-normal);
+    --n-pill-blue-bg: rgba(51, 126, 169, 0.22);
+    --n-pill-blue-fg: var(--text-normal);
+    --n-pill-purple-bg: rgba(144, 101, 176, 0.22);
+    --n-pill-purple-fg: var(--text-normal);
+    --n-pill-pink-bg: rgba(193, 76, 138, 0.22);
+    --n-pill-pink-fg: var(--text-normal);
+    --n-pill-red-bg: rgba(212, 76, 71, 0.22);
+    --n-pill-red-fg: var(--text-normal);
+}
+
+.pustakam-scope {
+    --interactive-normal: transparent;
+    --interactive-hover: transparent;
+    --input-shadow: none;
+    --input-shadow-hover: none;
+}
+
+.pustakam-scope button {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    font-family: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    justify-content: flex-start;
+    text-align: left;
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+}
+
+.pustakam-scope .n-emoji-sm,
+.pustakam-scope .n-crumb-emoji,
+.pustakam-scope .n-row-emoji,
+.pustakam-scope .n-card-emoji,
+.pustakam-scope .n-gcard-emoji,
+.pustakam-scope .n-list-emoji,
+.pustakam-scope .n-page-emoji,
+.pustakam-scope .n-db-emoji,
+.pustakam-qf-icon {
+    color: #000000;
+    opacity: 1;
+    font-family:
+        "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+
+@each $color in "default", "gray", "brown", "orange", "yellow", "green", "blue",
+    "purple", "pink", "red"
+{
+    .pustakam-pill-#{$color} {
+        background-color: var(--n-pill-#{$color}-bg);
+        color: var(--n-pill-#{$color}-fg);
+    }
+}
+
+.pustakam-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 3px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pustakam-pill.is-status {
+    border-radius: 999px;
+    padding: 0 8px 0 7px;
+}
+
+.pustakam-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: currentColor;
+    opacity: 0.65;
+    flex-shrink: 0;
+}

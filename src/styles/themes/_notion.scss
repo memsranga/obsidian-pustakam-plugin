@@ -1,0 +1,126 @@
+/* Notion Theme Preset — Light & Dark Color Tokens */
+
+body.pustakam-theme.pustakam-theme-notion {
+    --pustakam-font-sans:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica,
+        "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji",
+        "Segoe UI Symbol";
+    --pustakam-font-serif: Lyon-Text, Georgia, ui-serif, serif;
+    --pustakam-font-mono: iawriter-mono, Nitti, Menlo, Courier, monospace;
+}
+
+body.pustakam-theme.pustakam-theme-notion.theme-light,
+body.pustakam-theme.pustakam-theme-notion.theme-light .pustakam-scope {
+    --n-bg: #ffffff;
+    --n-bg-sidebar: #f9f8f7;
+    --n-bg-elevated: #ffffff;
+    --n-bg-hover: rgba(55, 53, 47, 0.06);
+    --n-bg-active: rgba(55, 53, 47, 0.085);
+    --n-bg-code: #f7f6f3;
+    --n-bg-subtle: rgba(55, 53, 47, 0.03);
+    --n-bg-backdrop: rgba(15, 15, 15, 0.55);
+
+    --n-text: #37352f;
+    --n-text-nav: rgba(55, 53, 47, 0.85);
+    --n-text-secondary: rgba(55, 53, 47, 0.65);
+    --n-text-muted: rgba(55, 53, 47, 0.45);
+    --n-text-faint: rgba(55, 53, 47, 0.28);
+    --n-text-code: #eb5757;
+
+    --n-border: rgba(55, 53, 47, 0.09);
+    --n-border-strong: rgba(55, 53, 47, 0.16);
+    --n-accent: #2383e2;
+    --n-accent-hover: #0077d4;
+    --n-accent-soft: rgba(35, 131, 226, 0.12);
+    --n-accent-border: rgba(35, 131, 226, 0.35);
+    --n-danger: #e03e3e;
+
+    --n-shadow-popover:
+        rgba(15, 15, 15, 0.05) 0px 0px 0px 1px,
+        rgba(15, 15, 15, 0.1) 0px 3px 6px, rgba(15, 15, 15, 0.2) 0px 9px 24px;
+    --n-shadow-card:
+        rgba(15, 15, 15, 0.08) 0px 0px 0px 1px,
+        rgba(15, 15, 15, 0.06) 0px 2px 4px;
+    --n-shadow-drawer:
+        rgba(15, 15, 15, 0.04) 0px 0px 0px 1px,
+        rgba(15, 15, 15, 0.08) 0px 3px 6px, rgba(15, 15, 15, 0.16) -8px 0px 28px;
+
+    --n-pill-default-bg: #e3e2e080;
+    --n-pill-default-fg: #32302c;
+    --n-pill-gray-bg: #e3e2e0;
+    --n-pill-gray-fg: #32302c;
+    --n-pill-brown-bg: #eee0da;
+    --n-pill-brown-fg: #442a1e;
+    --n-pill-orange-bg: #fadec9;
+    --n-pill-orange-fg: #49290e;
+    --n-pill-yellow-bg: #fdecc8;
+    --n-pill-yellow-fg: #402c1b;
+    --n-pill-green-bg: #dbeddb;
+    --n-pill-green-fg: #1c3829;
+    --n-pill-blue-bg: #d3e5ef;
+    --n-pill-blue-fg: #183347;
+    --n-pill-purple-bg: #e8deee;
+    --n-pill-purple-fg: #412454;
+    --n-pill-pink-bg: #f5e0e9;
+    --n-pill-pink-fg: #4c2337;
+    --n-pill-red-bg: #ffe2dd;
+    --n-pill-red-fg: #5d1715;
+}
+
+body.pustakam-theme.pustakam-theme-notion.theme-dark,
+body.pustakam-theme.pustakam-theme-notion.theme-dark .pustakam-scope {
+    --n-bg: #191919;
+    --n-bg-sidebar: #202020;
+    --n-bg-elevated: #252525;
+    --n-bg-hover: rgba(255, 255, 255, 0.055);
+    --n-bg-active: rgba(255, 255, 255, 0.085);
+    --n-bg-code: #252525;
+    --n-bg-subtle: rgba(255, 255, 255, 0.03);
+    --n-bg-backdrop: rgba(0, 0, 0, 0.65);
+
+    --n-text: rgba(255, 255, 255, 0.85);
+    --n-text-nav: rgba(255, 255, 255, 0.82);
+    --n-text-secondary: rgba(255, 255, 255, 0.55);
+    --n-text-muted: rgba(255, 255, 255, 0.36);
+    --n-text-faint: rgba(255, 255, 255, 0.2);
+    --n-text-code: #ff7b72;
+
+    --n-border: rgba(255, 255, 255, 0.094);
+    --n-border-strong: rgba(255, 255, 255, 0.16);
+    --n-accent: #2383e2;
+    --n-accent-hover: #3b95ee;
+    --n-accent-soft: rgba(35, 131, 226, 0.22);
+    --n-accent-border: rgba(35, 131, 226, 0.5);
+    --n-danger: #eb5757;
+
+    --n-shadow-popover:
+        rgba(15, 15, 15, 0.2) 0px 0px 0px 1px,
+        rgba(15, 15, 15, 0.35) 0px 4px 8px, rgba(15, 15, 15, 0.55) 0px 12px 28px;
+    --n-shadow-card:
+        rgba(255, 255, 255, 0.07) 0px 0px 0px 1px,
+        rgba(0, 0, 0, 0.3) 0px 2px 6px;
+    --n-shadow-drawer:
+        rgba(255, 255, 255, 0.08) 0px 0px 0px 1px,
+        rgba(0, 0, 0, 0.5) -8px 0px 32px;
+
+    --n-pill-default-bg: rgba(255, 255, 255, 0.09);
+    --n-pill-default-fg: rgba(255, 255, 255, 0.85);
+    --n-pill-gray-bg: #5a5a5a;
+    --n-pill-gray-fg: rgba(255, 255, 255, 0.88);
+    --n-pill-brown-bg: #603b2c;
+    --n-pill-brown-fg: rgba(255, 255, 255, 0.88);
+    --n-pill-orange-bg: #854c1d;
+    --n-pill-orange-fg: rgba(255, 255, 255, 0.88);
+    --n-pill-yellow-bg: #89632a;
+    --n-pill-yellow-fg: rgba(255, 255, 255, 0.88);
+    --n-pill-green-bg: #2b593f;
+    --n-pill-green-fg: rgba(255, 255, 255, 0.88);
+    --n-pill-blue-bg: #28456c;
+    --n-pill-blue-fg: rgba(255, 255, 255, 0.88);
+    --n-pill-purple-bg: #492f64;
+    --n-pill-purple-fg: rgba(255, 255, 255, 0.88);
+    --n-pill-pink-bg: #69314c;
+    --n-pill-pink-fg: rgba(255, 255, 255, 0.88);
+    --n-pill-red-bg: #6e3630;
+    --n-pill-red-fg: rgba(255, 255, 255, 0.88);
+}
