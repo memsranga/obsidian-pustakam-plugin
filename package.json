@@ -35,7 +35,7 @@
         "@types/node": "^22.15.17",
         "@typescript-eslint/parser": "^8.50.0",
         "@vitest/coverage-v8": "^4.0.0",
-        "esbuild": "^0.25.5",
+        "esbuild": "^0.28.2",
         "esbuild-svelte": "^0.9.5",
         "eslint": "^10.0.0",
         "eslint-plugin-obsidianmd": "^0.6.0",
