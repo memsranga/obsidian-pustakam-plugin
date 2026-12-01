@@ -9,6 +9,7 @@
         depth: number;
         activePath: string | null;
         expandedSet: Set<string>;
+        supportsPeek?: boolean;
         onSelect: (node: PageTreeNode, newTab?: boolean) => void;
         onToggleExpand: (nodeId: string) => void;
         onAddSubpage: (node: PageTreeNode) => void;
@@ -25,6 +26,7 @@
         depth,
         activePath,
         expandedSet,
+        supportsPeek = true,
         onSelect,
         onToggleExpand,
         onAddSubpage,
@@ -91,8 +93,14 @@
             if (node.kind === "page") {
                 menu.addItem((item) =>
                     item
-                        .setTitle("Open in side peek")
-                        .setIcon("panel-right-open")
+                        .setTitle(
+                            supportsPeek
+                                ? "Open in side peek"
+                                : "Open in split tab"
+                        )
+                        .setIcon(
+                            supportsPeek ? "panel-right-open" : "columns-2"
+                        )
                         .onClick(() => onOpenSidePeek(node))
                 );
             }
@@ -275,6 +283,7 @@
                         depth={depth + 1}
                         {activePath}
                         {expandedSet}
+                        {supportsPeek}
                         {onSelect}
                         {onToggleExpand}
                         {onAddSubpage}

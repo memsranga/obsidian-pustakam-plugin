@@ -2,6 +2,7 @@ import { MarkdownView, Notice, TFile, type WorkspaceLeaf } from "obsidian";
 import { DATABASE_VIEW_CONFIG, FRONTMATTER_KEYS } from "src/constants";
 import type PustakamPlugin from "src/main";
 import { parsePageMetaFromFrontmatter } from "src/page/pageMetadata";
+import { getThemeDescriptor } from "src/themes/themeRegistry";
 import type { BreadcrumbItem, PageFont } from "src/types";
 import PageHeader from "src/ui/page/PageHeader.svelte";
 import TopBar from "src/ui/page/TopBar.svelte";
@@ -90,6 +91,13 @@ export class PageEnhancer {
         const fm = (cache?.frontmatter ?? {}) as Record<string, unknown>;
         const meta = parsePageMetaFromFrontmatter(fm, file.basename);
 
+        const activeTheme = this.plugin.settings.enablePustakamTheme
+            ? getThemeDescriptor(this.plugin.settings.theme)
+            : null;
+        const showPageHeader =
+            this.plugin.settings.showPageHeader &&
+            !(activeTheme?.hidePageHeader ?? false);
+
         const font: PageFont = meta.font ?? this.plugin.settings.defaultFont;
         const smallText =
             meta.smallText ?? this.plugin.settings.defaultSmallText;
@@ -105,10 +113,7 @@ export class PageEnhancer {
         containerEl.toggleClass("pustakam-small-text", smallText);
         containerEl.toggleClass("pustakam-full-width", fullWidth);
         containerEl.toggleClass("pustakam-locked", locked);
-        containerEl.toggleClass(
-            "pustakam-has-header",
-            this.plugin.settings.showPageHeader
-        );
+        containerEl.toggleClass("pustakam-has-header", showPageHeader);
         containerEl.toggleClass(
             "pustakam-leaf-has-topbar",
             this.plugin.settings.showBreadcrumbs
@@ -121,8 +126,10 @@ export class PageEnhancer {
         const lastEditedText = formatRelativeEditTime(file.stat.mtime);
         const topBarSignature = JSON.stringify([
             file.path,
+            this.plugin.settings.enablePustakamTheme,
+            this.plugin.settings.theme,
             this.plugin.settings.showBreadcrumbs,
-            this.plugin.settings.showPageHeader,
+            showPageHeader,
             this.plugin.settings.showSubpageList,
             isReadingMode,
             isFav,
@@ -140,7 +147,7 @@ export class PageEnhancer {
             prev.topBarSignature === topBarSignature &&
             (!this.plugin.settings.showBreadcrumbs ||
                 prev.topBarHost?.isConnected) &&
-            (!this.plugin.settings.showPageHeader ||
+            (!showPageHeader ||
                 prev.editorHeaderHost?.isConnected ||
                 prev.previewHeaderHost?.isConnected)
         ) {
@@ -227,13 +234,15 @@ export class PageEnhancer {
                         );
                         new Notice("Copied link to clipboard");
                     },
-                    onOpenSidePeek: () => {
-                        void this.plugin.sidePeekManager.openFile(
-                            file,
-                            "side",
-                            leaf
-                        );
-                    },
+                    onOpenSidePeek: this.plugin.supportsPeekDrawers()
+                        ? () => {
+                              void this.plugin.sidePeekManager.openFile(
+                                  file,
+                                  "side",
+                                  leaf
+                              );
+                          }
+                        : undefined,
                     onFontChange: (nextFont: PageFont) => {
                         void this.updatePageSetting(
                             file,
@@ -294,7 +303,7 @@ export class PageEnhancer {
             }) as Record<string, unknown>;
         }
 
-        if (this.plugin.settings.showPageHeader) {
+        if (showPageHeader) {
             const cmScroller = containerEl.querySelector(
                 ".markdown-source-view.mod-cm6 .cm-scroller"
             );

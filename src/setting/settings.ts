@@ -7,7 +7,10 @@ import {
 } from "obsidian";
 import { DEFAULT_SETTINGS } from "src/constants";
 import type PustakamPlugin from "src/main";
-import { getThemeDropdownOptions } from "src/themes/themeRegistry";
+import {
+    getThemeDescriptor,
+    getThemeDropdownOptions,
+} from "src/themes/themeRegistry";
 import type { PustakamSettings } from "src/types";
 
 const validateWidth = (value: number): string | undefined =>
@@ -94,7 +97,16 @@ export class PustakamSettingTab extends PluginSettingTab {
     getSettingDefinitions(): SettingDefinitionItem[] {
         this.plugin.registerThemedDocument(this.containerEl?.ownerDocument);
         const themeEnabled = () => this.settings.enablePustakamTheme;
-        const headerDisabled = () => !this.settings.showPageHeader;
+        const ribbonToggleVisible = () =>
+            this.settings.enablePustakamTheme &&
+            !getThemeDescriptor(this.settings.theme).alwaysShowRibbon;
+        const pageLayoutVisible = () =>
+            this.settings.enablePustakamTheme &&
+            !getThemeDescriptor(this.settings.theme).hidePageHeader;
+        const headerDisabled = () =>
+            !this.settings.showPageHeader ||
+            (this.settings.enablePustakamTheme &&
+                getThemeDescriptor(this.settings.theme).hidePageHeader);
 
         return [
             {
@@ -134,12 +146,12 @@ export class PustakamSettingTab extends PluginSettingTab {
                         "Full width by default",
                         "defaultFullWidth",
                         "Expand page content across the pane instead of centering to the readable column.",
-                        { visible: themeEnabled }
+                        { visible: pageLayoutVisible }
                     ),
                     {
                         name: "Standard page width (px)",
                         desc: "Centered column width for standard pages. Default is 708px.",
-                        visible: themeEnabled,
+                        visible: pageLayoutVisible,
                         control: {
                             type: "number",
                             key: "standardPageWidthPx",
@@ -153,7 +165,7 @@ export class PustakamSettingTab extends PluginSettingTab {
                         "Hide Obsidian left ribbon",
                         "hideObsidianRibbon",
                         "Hide the slim Obsidian icon strip on the far left for a cleaner sidebar edge.",
-                        { visible: themeEnabled }
+                        { visible: ribbonToggleVisible }
                     ),
                 ],
             },
@@ -222,7 +234,7 @@ export class PustakamSettingTab extends PluginSettingTab {
             },
             {
                 type: "group",
-                heading: "Databases & drawers",
+                heading: "Databases",
                 items: [
                     this.toggle(
                         "Open .base files in Pustakam database view",
@@ -230,18 +242,34 @@ export class PustakamSettingTab extends PluginSettingTab {
                         "Automatically display .base databases using Pustakam's table, board, gallery, and list views."
                     ),
                     this.dropdown(
-                        "Default row peek mode",
+                        "Default row open mode",
                         "defaultPeekMode",
                         {
                             side: "Side peek drawer",
                             center: "Center peek modal",
-                            full: "Full page",
+                            split: "Split tab",
+                            tab: "New tab",
+                            full: "Current tab",
                         },
-                        "How database rows open when clicked."
+                        "How database rows open when clicked.",
+                        { visible: () => this.plugin.supportsPeekDrawers() }
+                    ),
+                    this.dropdown(
+                        "Database row open mode",
+                        "tabRowOpenMode",
+                        {
+                            split: "Split tab",
+                            tab: "New tab",
+                        },
+                        "How database pages open when clicked in this theme.",
+                        { visible: () => !this.plugin.supportsPeekDrawers() }
                     ),
                     {
                         name: "Side peek drawer width (px)",
                         desc: "Initial width of the resizable right-hand side peek drawer.",
+                        visible: () =>
+                            this.plugin.supportsPeekDrawers() &&
+                            this.settings.defaultPeekMode === "side",
                         control: {
                             type: "number",
                             key: "sidePeekWidthPx",

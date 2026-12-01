@@ -2,11 +2,13 @@
 
 Pustakam transforms Obsidian into your favorite editor and workspace. It separates visual theme presets from workspace features so you can switch looks or add new editor themes over time while keeping all notes as local Markdown and `.base` files.
 
-Currently available theme preset: **Notion** (Light and Dark). Additional presets such as Evernote or VS Code can be added through the theme registry without changing core features.
+Currently available theme presets: **Notion** (Light and Dark) and **VS Code** (Dark Modern and Light Modern). Additional presets such as Evernote can be added through the theme registry without changing core features.
 
 ## Features
 
-- **Pluggable workspace themes.** Enable a theme preset from **Settings > Pustakam > Theme**, or turn off **Enable Pustakam theme** to keep Obsidian's own theme untouched while still using Pustakam's sidebar, databases, and slash commands.
+- **Pluggable workspace themes.** Choose **Notion** or **VS Code** from **Settings > Pustakam > Theme**, or turn off **Enable Pustakam theme** to keep Obsidian's own theme untouched while still using Pustakam's sidebar, databases, and slash commands.
+  - **Notion:** Centered readable pages, cover/icon headers, rounded pill tabs, subtle warm surfaces, and clean sidebar navigation.
+  - **VS Code:** Dark Modern and Light Modern palettes, 48px left Activity Bar, 22px bottom Status Bar, sharp flush editor tabs with a top accent bar, compact Explorer tree, 24px breadcrumb bar, full-width monospace Markdown editor, IntelliSense-style slash menu, top-anchored Quick Open, and split-tab or new-tab database row opening (no peek popups).
 - **Nested page sidebar.** Collapses folder-notes (`Folder/Folder.md` and `Folder/Folder.base`) into single expandable pages, with Favorites, Recents, drag-and-drop nesting, inline rename, subpage creation, and `Cmd/Ctrl+Click` to open pages in a new tab.
 - **Page headers and typography.** Adds covers, emoji or Lucide icons, wrapping inline titles, editable frontmatter properties, and per-page font (`Default`, `Serif`, `Mono`), small text, full width, and page lock settings stored in YAML frontmatter (`pustakam-*`).
 - **Breadcrumb top bar.** Replaces Obsidian's view header with back/forward navigation, nested breadcrumbs, last-edited timestamps, copy link, favorites, and a page style menu.

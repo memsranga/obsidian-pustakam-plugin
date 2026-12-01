@@ -1,0 +1,749 @@
+/* VS Code Modern Theme Preset — Dark Modern & Light Modern */
+
+body.pustakam-theme.pustakam-theme-vscode {
+    --pustakam-font-sans:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --pustakam-font-serif: Georgia, ui-serif, serif;
+    --pustakam-font-mono:
+        "SF Mono", Menlo, Monaco, "Cascadia Code", Consolas, "Courier New",
+        monospace;
+
+    --header-height: 35px;
+    --tab-width: 160px;
+    --tab-max-width: 240px;
+    --ribbon-width: 48px;
+    --font-text-size: 13.5px;
+    --line-height-normal: 1.6;
+    --checkbox-radius: 2px;
+    --checkbox-size: 16px;
+    --nav-item-size: 13px;
+    --nav-item-weight: 400;
+}
+
+body.pustakam-theme.pustakam-theme-vscode.theme-dark,
+body.pustakam-theme.pustakam-theme-vscode.theme-dark .pustakam-scope {
+    --n-bg: #1f1f1f;
+    --n-bg-sidebar: #181818;
+    --n-bg-elevated: #202020;
+    --n-bg-hover: #2a2d2e;
+    --n-bg-active: #37373d;
+    --n-bg-code: #181818;
+    --n-bg-subtle: rgba(255, 255, 255, 0.04);
+    --n-bg-backdrop: rgba(0, 0, 0, 0.55);
+
+    --n-text: #cccccc;
+    --n-text-nav: #cccccc;
+    --n-text-secondary: #9d9d9d;
+    --n-text-muted: #6e7681;
+    --n-text-faint: #6e7681;
+    --n-text-code: #ce9178;
+
+    --n-border: #2b2b2b;
+    --n-border-strong: #3c3c3c;
+    --n-accent: #0078d4;
+    --n-accent-hover: #026ec1;
+    --n-accent-soft: rgba(0, 120, 212, 0.24);
+    --n-accent-border: #0078d4;
+    --n-danger: #f85149;
+
+    --vsc-heading: #569cd6;
+    --vsc-link: #3794ff;
+    --vsc-active-line: rgba(255, 255, 255, 0.04);
+    --vsc-selection: #264f78;
+    --vsc-list-active-bg: #04395e;
+    --vsc-list-active-fg: #ffffff;
+
+    --n-shadow-popover: 0 0 0 1px #454545, 0 4px 14px rgba(0, 0, 0, 0.55);
+    --n-shadow-card: 0 0 0 1px #2b2b2b, 0 2px 6px rgba(0, 0, 0, 0.35);
+    --n-shadow-drawer: -4px 0 16px rgba(0, 0, 0, 0.45);
+
+    --n-pill-default-bg: #2d2d2d;
+    --n-pill-default-fg: #cccccc;
+    --n-pill-gray-bg: #3c3c3c;
+    --n-pill-gray-fg: #e0e0e0;
+    --n-pill-brown-bg: #4d3529;
+    --n-pill-brown-fg: #e8c9b8;
+    --n-pill-orange-bg: #6b3f19;
+    --n-pill-orange-fg: #f5caa0;
+    --n-pill-yellow-bg: #5c4c1b;
+    --n-pill-yellow-fg: #f0df9e;
+    --n-pill-green-bg: #1f4b32;
+    --n-pill-green-fg: #9ce0b5;
+    --n-pill-blue-bg: #123e66;
+    --n-pill-blue-fg: #9cdcfe;
+    --n-pill-purple-bg: #3f2859;
+    --n-pill-purple-fg: #d7b7f5;
+    --n-pill-pink-bg: #5c2440;
+    --n-pill-pink-fg: #f5b3d4;
+    --n-pill-red-bg: #5c2320;
+    --n-pill-red-fg: #f8a8a3;
+}
+
+body.pustakam-theme.pustakam-theme-vscode.theme-light,
+body.pustakam-theme.pustakam-theme-vscode.theme-light .pustakam-scope {
+    --n-bg: #ffffff;
+    --n-bg-sidebar: #f8f8f8;
+    --n-bg-elevated: #ffffff;
+    --n-bg-hover: #f2f2f2;
+    --n-bg-active: #e8e8e8;
+    --n-bg-code: #f8f8f8;
+    --n-bg-subtle: rgba(0, 0, 0, 0.03);
+    --n-bg-backdrop: rgba(0, 0, 0, 0.35);
+
+    --n-text: #3b3b3b;
+    --n-text-nav: #3b3b3b;
+    --n-text-secondary: #616161;
+    --n-text-muted: #767676;
+    --n-text-faint: #8a8a8a;
+    --n-text-code: #a31515;
+
+    --n-border: #e5e5e5;
+    --n-border-strong: #cecece;
+    --n-accent: #005fb8;
+    --n-accent-hover: #0258a8;
+    --n-accent-soft: rgba(0, 95, 184, 0.12);
+    --n-accent-border: #005fb8;
+    --n-danger: #e51400;
+
+    --vsc-heading: #005fb8;
+    --vsc-link: #005fb8;
+    --vsc-active-line: rgba(0, 0, 0, 0.03);
+    --vsc-selection: #add6ff;
+    --vsc-list-active-bg: #0060c0;
+    --vsc-list-active-fg: #ffffff;
+
+    --n-shadow-popover: 0 0 0 1px #cecece, 0 4px 12px rgba(0, 0, 0, 0.14);
+    --n-shadow-card: 0 0 0 1px #e5e5e5, 0 1px 4px rgba(0, 0, 0, 0.06);
+    --n-shadow-drawer: -4px 0 14px rgba(0, 0, 0, 0.12);
+
+    --n-pill-default-bg: #ececec;
+    --n-pill-default-fg: #3b3b3b;
+    --n-pill-gray-bg: #e5e5e5;
+    --n-pill-gray-fg: #3b3b3b;
+    --n-pill-brown-bg: #efe2db;
+    --n-pill-brown-fg: #4a2d1f;
+    --n-pill-orange-bg: #fde4cc;
+    --n-pill-orange-fg: #66350d;
+    --n-pill-yellow-bg: #fdf0c8;
+    --n-pill-yellow-fg: #523d0d;
+    --n-pill-green-bg: #daf0de;
+    --n-pill-green-fg: #174528;
+    --n-pill-blue-bg: #d6e8fa;
+    --n-pill-blue-fg: #0b3c6e;
+    --n-pill-purple-bg: #eadff5;
+    --n-pill-purple-fg: #452369;
+    --n-pill-pink-bg: #f7e1ec;
+    --n-pill-pink-fg: #5e1d3c;
+    --n-pill-red-bg: #fce0de;
+    --n-pill-red-fg: #6b1a16;
+}
+
+/* Activity Bar (Left Ribbon) */
+body.pustakam-theme.pustakam-theme-vscode .workspace-ribbon.mod-left {
+    display: flex !important;
+    width: 48px !important;
+    flex: 0 0 48px !important;
+    background-color: var(--n-bg-sidebar);
+    border-right: 1px solid var(--n-border);
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    align-items: center;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-ribbon.mod-left
+    .side-dock-actions,
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-ribbon.mod-left
+    .side-dock-settings {
+    width: 100%;
+    align-items: center;
+    gap: 2px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-ribbon.mod-left
+    .clickable-icon {
+    width: 48px !important;
+    height: 38px !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    color: var(--n-text-muted);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-ribbon.mod-left
+    .clickable-icon:hover {
+    background-color: transparent;
+    color: var(--n-text);
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-ribbon.mod-left
+    .clickable-icon:hover::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    background-color: var(--n-accent);
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-ribbon.mod-left
+    .clickable-icon
+    svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.6;
+}
+
+/* Bottom 22px VS Code Status Bar */
+body.pustakam-theme.pustakam-theme-vscode .horizontal-main-container {
+    padding-bottom: 22px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .status-bar {
+    display: flex !important;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 22px;
+    min-height: 22px;
+    padding: 0 10px;
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-end;
+    background-color: var(--n-bg-sidebar);
+    border-top: 1px solid var(--n-border);
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    border-radius: 0;
+    font-family: var(--pustakam-font-sans);
+    font-size: 12px;
+    color: var(--n-text-secondary);
+    z-index: 40;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .status-bar-item {
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 0;
+    font-size: 12px;
+    line-height: 22px;
+    color: var(--n-text-secondary);
+}
+
+body.pustakam-theme.pustakam-theme-vscode .status-bar-item:hover {
+    background-color: var(--n-bg-hover);
+    color: var(--n-text);
+}
+
+/* Sharp Flush VS Code Editor Tabs with Top Blue Accent Bar */
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-split.mod-root
+    .workspace-tab-header-container {
+    background-color: var(--n-bg-sidebar);
+    border-bottom: 1px solid var(--n-border);
+    padding: 0;
+    height: 35px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-split.mod-root
+    .workspace-tab-header-container-inner {
+    gap: 0;
+    height: 35px;
+    align-items: stretch;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-split.mod-root
+    .workspace-tab-header {
+    border-radius: 0 !important;
+    height: 35px !important;
+    min-height: 35px !important;
+    max-height: 35px !important;
+    flex: 0 1 auto !important;
+    min-width: 110px;
+    max-width: 240px !important;
+    background-color: var(--n-bg-sidebar) !important;
+    border-right: 1px solid var(--n-border) !important;
+    box-shadow: none !important;
+    align-self: stretch;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-split.mod-root
+    .workspace-tab-header:hover {
+    background-color: var(--n-bg-hover) !important;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-split.mod-root
+    .workspace-tab-header.is-active {
+    background-color: var(--n-bg) !important;
+    box-shadow:
+        inset 0 2px 0 0 var(--n-accent),
+        0 1px 0 0 var(--n-bg) !important;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-split.mod-root
+    .workspace-tab-header-inner {
+    height: 35px;
+    border-radius: 0;
+    padding: 0 8px 0 12px;
+    gap: 6px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-split.mod-root
+    .workspace-tab-header-inner-title {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--n-text-secondary);
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-split.mod-root
+    .workspace-tab-header.is-active
+    .workspace-tab-header-inner-title {
+    color: var(--n-text);
+    font-weight: 400;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-split.mod-root
+    .workspace-tab-header-new-tab {
+    margin-left: 4px;
+    border-radius: 4px;
+}
+
+/* Left Sidebar View Switcher & Compact VS Code Explorer */
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-split.mod-left-split
+    .workspace-tab-header-container {
+    height: 35px;
+    border-bottom: 1px solid var(--n-border);
+    padding-right: 6px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-split.mod-left-split
+    .workspace-tab-header {
+    height: 26px;
+    min-width: 28px;
+    padding: 0 6px;
+    border-radius: 4px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-split.mod-left-split
+    .workspace-tab-header.is-active {
+    background-color: var(--n-bg-hover);
+    box-shadow: inset 0 -2px 0 0 var(--n-accent);
+    color: var(--n-text);
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-sidebar .n-sidebar-top {
+    padding: 8px 8px 6px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-sidebar .n-search-pill {
+    height: 26px;
+    border-radius: 3px;
+    border: 1px solid var(--n-border-strong);
+    background-color: var(--n-bg);
+    font-size: 12.5px;
+    padding: 0 8px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-sidebar .n-search-pill:hover {
+    border-color: var(--n-accent);
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-sidebar .n-quick-nav {
+    padding: 0 0 4px;
+    gap: 0;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-sidebar .n-nav-item {
+    height: 24px;
+    border-radius: 0;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-sidebar .n-section {
+    margin-top: 2px;
+    border-top: 1px solid var(--n-border);
+    padding-top: 2px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-sidebar .n-section-header {
+    padding: 3px 10px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-sidebar .n-section-toggle {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--n-text-secondary);
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-sidebar .n-tree-row,
+body.pustakam-theme.pustakam-theme-vscode .n-sidebar .n-fav-row {
+    min-height: 22px;
+    height: 22px;
+    margin: 0;
+    border-radius: 0;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-sidebar .n-tree-row.is-active,
+body.pustakam-theme.pustakam-theme-vscode .n-sidebar .n-fav-row.is-active {
+    background-color: var(--vsc-list-active-bg);
+    color: var(--vsc-list-active-fg);
+    font-weight: 400;
+    box-shadow: inset 0 0 0 1px var(--n-accent);
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .n-sidebar
+    .n-tree-row.is-active
+    .n-tree-icon,
+body.pustakam-theme.pustakam-theme-vscode
+    .n-sidebar
+    .n-tree-row.is-active
+    .n-tree-chevron,
+body.pustakam-theme.pustakam-theme-vscode
+    .n-sidebar
+    .n-fav-row.is-active
+    .n-fav-icon {
+    color: var(--vsc-list-active-fg);
+}
+
+/* Compact 24px VS Code Breadcrumb Strip */
+body.pustakam-theme.pustakam-theme-vscode .n-topbar {
+    height: 24px;
+    min-height: 24px;
+    padding: 0 12px 0 16px;
+    border-bottom: none;
+    background-color: var(--n-bg);
+    font-size: 12px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-topbar .n-topbar-left {
+    gap: 1px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-topbar .n-topbar-icon-btn {
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+    color: var(--n-text-muted);
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-topbar .n-topbar-icon-btn:hover {
+    color: var(--n-text);
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .n-topbar
+    .n-topbar-icon-btn
+    .n-icon-sm
+    svg {
+    width: 13px;
+    height: 13px;
+    stroke-width: 1.6;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-topbar .n-breadcrumbs {
+    margin-left: 6px;
+    gap: 0;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-topbar .n-crumb-sep {
+    padding: 0 1px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-topbar .n-crumb-sep-slash {
+    display: none;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-topbar .n-crumb-sep-chevron {
+    display: inline-flex;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-topbar .n-crumb-btn {
+    font-size: 12px;
+    line-height: 1.2;
+    font-weight: 400;
+    padding: 2px 4px;
+    gap: 4px;
+    border-radius: 3px;
+    color: var(--n-text-secondary);
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-topbar .n-crumb-btn:hover {
+    background-color: transparent;
+    color: var(--n-text);
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-topbar .n-crumb-btn.is-current {
+    color: var(--n-text);
+    font-weight: 400;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-topbar .n-crumb-emoji {
+    font-size: 12px;
+    line-height: 1;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-topbar .n-edited-meta {
+    font-size: 11px;
+    margin-right: 4px;
+}
+
+/* Full-Width Monospace Markdown Editor */
+body.pustakam-theme.pustakam-theme-vscode .pustakam-page-leaf {
+    --n-leaf-font: var(--pustakam-font-mono);
+    --n-leaf-font-size: 13.5px;
+    --n-leaf-title-size: 24px;
+    --n-leaf-max-width: 100%;
+    --n-leaf-gutter: 24px;
+    --file-line-width: 100%;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .pustakam-page-leaf.pustakam-small-text {
+    --n-leaf-font-size: 12.5px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .pustakam-page-leaf .inline-title {
+    display: none !important;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .pustakam-page-leaf
+    .metadata-container {
+    margin: 0 0 12px 0;
+    padding: 6px 12px 6px 24px;
+    border: 1px solid var(--n-border);
+    border-radius: 4px;
+    background-color: var(--n-bg-sidebar);
+    font-family: var(--pustakam-font-sans);
+    font-size: 12.5px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .pustakam-page-leaf
+    .markdown-source-view.mod-cm6
+    .cm-scroller,
+body.pustakam-theme.pustakam-theme-vscode
+    .pustakam-page-leaf
+    .markdown-preview-view {
+    padding: 6px 24px 64px !important;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .pustakam-page-leaf .cm-content,
+body.pustakam-theme.pustakam-theme-vscode
+    .pustakam-page-leaf
+    .markdown-preview-sizer {
+    font-family: var(--n-leaf-font) !important;
+    font-size: var(--n-leaf-font-size) !important;
+    line-height: 1.6 !important;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .cm-activeLine {
+    background-color: var(--vsc-active-line);
+}
+
+body.pustakam-theme.pustakam-theme-vscode .cm-selectionBackground {
+    background-color: var(--vsc-selection) !important;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .markdown-source-view.mod-cm6
+    .cm-line.HyperMD-header-1,
+body.pustakam-theme.pustakam-theme-vscode .markdown-rendered h1 {
+    font-size: 1.4em;
+    font-weight: 600;
+    color: var(--vsc-heading);
+    margin-top: 1em;
+    margin-bottom: 4px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .markdown-source-view.mod-cm6
+    .cm-line.HyperMD-header-2,
+body.pustakam-theme.pustakam-theme-vscode .markdown-rendered h2 {
+    font-size: 1.25em;
+    font-weight: 600;
+    color: var(--vsc-heading);
+    margin-top: 0.9em;
+    margin-bottom: 2px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .markdown-source-view.mod-cm6
+    .cm-line.HyperMD-header-3,
+body.pustakam-theme.pustakam-theme-vscode .markdown-rendered h3 {
+    font-size: 1.12em;
+    font-weight: 600;
+    color: var(--vsc-heading);
+    margin-top: 0.75em;
+    margin-bottom: 2px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .markdown-rendered a,
+body.pustakam-theme.pustakam-theme-vscode .cm-hmd-internal-link,
+body.pustakam-theme.pustakam-theme-vscode .cm-link {
+    color: var(--vsc-link);
+}
+
+body.pustakam-theme.pustakam-theme-vscode .markdown-rendered blockquote,
+body.pustakam-theme.pustakam-theme-vscode
+    .markdown-source-view.mod-cm6
+    .HyperMD-quote {
+    border-left: 3px solid var(--n-accent);
+    color: var(--n-text-secondary);
+}
+
+body.pustakam-theme.pustakam-theme-vscode .markdown-rendered pre,
+body.pustakam-theme.pustakam-theme-vscode
+    .markdown-source-view.mod-cm6
+    .HyperMD-codeblock {
+    border: 1px solid var(--n-border);
+    border-radius: 3px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    input[type="checkbox"].task-list-item-checkbox,
+body.pustakam-theme.pustakam-theme-vscode
+    .pustakam-scope
+    input[type="checkbox"] {
+    border-radius: 2px !important;
+    border-color: var(--n-border-strong) !important;
+}
+
+/* VS Code IntelliSense-Style Slash Command Menu */
+body.pustakam-theme.pustakam-theme-vscode
+    .suggestion-container.pustakam-slash-menu {
+    border-radius: 4px !important;
+    border: 1px solid var(--n-border-strong) !important;
+    width: 280px !important;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .pustakam-slash-item {
+    height: 24px;
+    border-radius: 3px;
+    font-size: 13px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .suggestion-container.pustakam-slash-menu
+    .suggestion-item.is-selected
+    .pustakam-slash-item {
+    background-color: var(--vsc-list-active-bg);
+    color: var(--vsc-list-active-fg);
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .suggestion-container.pustakam-slash-menu
+    .suggestion-item.is-selected
+    .pustakam-slash-title,
+body.pustakam-theme.pustakam-theme-vscode
+    .suggestion-container.pustakam-slash-menu
+    .suggestion-item.is-selected
+    .pustakam-slash-icon,
+body.pustakam-theme.pustakam-theme-vscode
+    .suggestion-container.pustakam-slash-menu
+    .suggestion-item.is-selected
+    .pustakam-slash-shortcut {
+    color: var(--vsc-list-active-fg);
+}
+
+/* VS Code Top-Anchored Quick Open Modal */
+body.pustakam-theme.pustakam-theme-vscode
+    .modal-container:has(.pustakam-quick-find-modal) {
+    align-items: flex-start;
+    padding-top: 10px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .modal.pustakam-quick-find-modal {
+    width: 600px !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--n-border-strong) !important;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .modal.pustakam-quick-find-modal
+    .prompt-input {
+    font-size: 13.5px !important;
+    padding: 6px 8px !important;
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .modal.pustakam-quick-find-modal
+    .suggestion-item.is-selected
+    .pustakam-qf-row {
+    background-color: var(--vsc-list-active-bg);
+    color: var(--vsc-list-active-fg);
+}
+
+body.pustakam-theme.pustakam-theme-vscode
+    .modal.pustakam-quick-find-modal
+    .suggestion-item.is-selected
+    .pustakam-qf-title,
+body.pustakam-theme.pustakam-theme-vscode
+    .modal.pustakam-quick-find-modal
+    .suggestion-item.is-selected
+    .pustakam-qf-path,
+body.pustakam-theme.pustakam-theme-vscode
+    .modal.pustakam-quick-find-modal
+    .suggestion-item.is-selected
+    .pustakam-qf-icon {
+    color: var(--vsc-list-active-fg);
+}
+
+/* Popovers, Databases & Preferences in VS Code Style */
+body.pustakam-theme.pustakam-theme-vscode .pustakam-popover {
+    border-radius: 5px;
+    border: 1px solid var(--n-border-strong);
+}
+
+body.pustakam-theme.pustakam-theme-vscode .pustakam-scope .pustakam-btn,
+body.pustakam-theme.pustakam-theme-vscode
+    .pustakam-scope
+    .pustakam-btn-primary {
+    border-radius: 3px;
+    height: 24px;
+    font-size: 12.5px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-db-content {
+    padding: 14px 20px 36px;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .n-db-title,
+body.pustakam-theme.pustakam-theme-vscode .n-db-title-input {
+    font-size: 20px !important;
+    font-weight: 600 !important;
+}
+
+body.pustakam-theme.pustakam-theme-vscode .vertical-tab-nav-item {
+    border-radius: 4px;
+    font-size: 13px;
+}

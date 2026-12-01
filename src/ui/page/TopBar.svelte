@@ -95,7 +95,13 @@
         <nav class="n-breadcrumbs" aria-label="Breadcrumb">
             {#each breadcrumbs as crumb, idx (crumb.id)}
                 {#if idx > 0}
-                    <span class="n-crumb-sep">/</span>
+                    <span class="n-crumb-sep" aria-hidden="true">
+                        <span class="n-crumb-sep-slash">/</span>
+                        <span
+                            class="n-crumb-sep-chevron"
+                            use:lucide={"chevron-right"}
+                        ></span>
+                    </span>
                 {/if}
                 <button
                     type="button"
@@ -351,7 +357,21 @@
         color: var(--n-text-muted);
         font-size: 13px;
         padding: 0 2px;
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
         user-select: none;
+    }
+
+    .n-crumb-sep-chevron {
+        display: none;
+        align-items: center;
+    }
+
+    .n-crumb-sep-chevron :global(svg) {
+        width: 12px;
+        height: 12px;
+        stroke-width: 1.8;
     }
 
     .n-crumb-btn {
@@ -363,6 +383,7 @@
         align-items: center;
         gap: 5px;
         max-width: 220px;
+        flex-shrink: 0;
         padding: 3px 6px;
         border-radius: 4px;
         font-size: 13.5px;
@@ -380,6 +401,9 @@
     .n-crumb-btn.is-current {
         color: var(--n-text);
         font-weight: 500;
+        max-width: none;
+        flex: 0 1 auto;
+        min-width: 0;
     }
 
     .n-crumb-emoji {

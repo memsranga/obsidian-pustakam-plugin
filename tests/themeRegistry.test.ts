@@ -7,14 +7,31 @@ import {
 } from "src/themes/themeRegistry";
 
 describe("themeRegistry", () => {
-    it("registers the Notion preset as the default selectable workspace theme", () => {
-        expect(WORKSPACE_THEMES.map((t) => t.id)).toContain("notion");
+    it("registers Notion and VS Code presets with their chrome capabilities", () => {
+        expect(WORKSPACE_THEMES.map((t) => t.id)).toEqual(["notion", "vscode"]);
         expect(getThemeDescriptor("notion")).toEqual({
             id: "notion",
             label: "Notion",
             bodyClass: "pustakam-theme-notion",
+            alwaysShowRibbon: false,
+            hidePageHeader: false,
+            supportsPeekDrawers: true,
         });
-        expect(getAllThemeBodyClasses()).toContain("pustakam-theme-notion");
-        expect(getThemeDropdownOptions()).toEqual({ notion: "Notion" });
+        expect(getThemeDescriptor("vscode")).toEqual({
+            id: "vscode",
+            label: "VS Code",
+            bodyClass: "pustakam-theme-vscode",
+            alwaysShowRibbon: true,
+            hidePageHeader: true,
+            supportsPeekDrawers: false,
+        });
+        expect(getAllThemeBodyClasses()).toEqual([
+            "pustakam-theme-notion",
+            "pustakam-theme-vscode",
+        ]);
+        expect(getThemeDropdownOptions()).toEqual({
+            notion: "Notion",
+            vscode: "VS Code",
+        });
     });
 });

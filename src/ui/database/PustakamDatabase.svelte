@@ -56,6 +56,7 @@
         "none" | "sort" | "props" | "addView" | "icon" | "cover"
     >("none");
     let showBreadcrumbs = $state(true);
+    let supportsPeek = $state(true);
     let loading = $state(true);
 
     let activeView = $derived<DatabaseViewConfig | null>(
@@ -106,6 +107,7 @@
 
     export async function reload(): Promise<void> {
         showBreadcrumbs = plugin.settings.showBreadcrumbs;
+        supportsPeek = plugin.supportsPeekDrawers();
         const data = await plugin.databaseService.loadDatabase(baseFile);
         config = data.config;
         allRows = data.rows;
@@ -533,6 +535,7 @@
                         {columns}
                         rows={displayedRows}
                         sorts={activeView.sort}
+                        {supportsPeek}
                         onOpenRow={handleOpenRow}
                         onDeleteRow={handleDeleteRow}
                         onUpdateCell={handleUpdateCell}

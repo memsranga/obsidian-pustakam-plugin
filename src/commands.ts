@@ -143,6 +143,7 @@ export function registerPustakamCommands(plugin: PustakamPlugin): void {
         id: "open-side-peek",
         name: "Open active page in side peek drawer",
         checkCallback: (checking) => {
+            if (!plugin.supportsPeekDrawers()) return false;
             const file = plugin.app.workspace.getActiveFile();
             if (!(file instanceof TFile) || file.extension !== "md") {
                 return false;
@@ -158,12 +159,28 @@ export function registerPustakamCommands(plugin: PustakamPlugin): void {
         id: "open-center-peek",
         name: "Open active page in center peek modal",
         checkCallback: (checking) => {
+            if (!plugin.supportsPeekDrawers()) return false;
             const file = plugin.app.workspace.getActiveFile();
             if (!(file instanceof TFile) || file.extension !== "md") {
                 return false;
             }
             if (!checking) {
                 void plugin.sidePeekManager.openFile(file, "center");
+            }
+            return true;
+        },
+    });
+
+    plugin.addCommand({
+        id: "open-split-tab",
+        name: "Open active page in split tab",
+        checkCallback: (checking) => {
+            const file = plugin.app.workspace.getActiveFile();
+            if (!(file instanceof TFile)) {
+                return false;
+            }
+            if (!checking) {
+                void plugin.sidePeekManager.openFile(file, "split");
             }
             return true;
         },

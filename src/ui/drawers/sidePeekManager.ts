@@ -16,6 +16,7 @@ interface LeafPeekEntry {
 
 export class SidePeekManager {
     private entries = new Map<WorkspaceLeaf, LeafPeekEntry>();
+    private splitTargets = new WeakMap<WorkspaceLeaf, WorkspaceLeaf>();
 
     constructor(private plugin: PustakamPlugin) {}
 
@@ -47,6 +48,39 @@ export class SidePeekManager {
         return workspace.getLeaf(false);
     }
 
+    private isLeafAlive(target: WorkspaceLeaf): boolean {
+        let alive = false;
+        this.plugin.app.workspace.iterateAllLeaves((leaf) => {
+            if (leaf === target) alive = true;
+        });
+        return alive;
+    }
+
+    private async openInSplit(
+        file: TFile,
+        sourceLeaf: WorkspaceLeaf | null
+    ): Promise<void> {
+        const workspace = this.plugin.app.workspace;
+        if (sourceLeaf) {
+            const existing = this.splitTargets.get(sourceLeaf);
+            if (
+                existing &&
+                existing !== sourceLeaf &&
+                existing.parent !== sourceLeaf.parent &&
+                this.isLeafAlive(existing)
+            ) {
+                await this.plugin.openFileInLeaf(existing, file);
+                return;
+            }
+            workspace.setActiveLeaf(sourceLeaf, { focus: false });
+        }
+        const splitLeaf = workspace.getLeaf("split", "vertical");
+        if (sourceLeaf && splitLeaf !== sourceLeaf) {
+            this.splitTargets.set(sourceLeaf, splitLeaf);
+        }
+        await this.plugin.openFileInLeaf(splitLeaf, file);
+    }
+
     async openFile(
         file: TFile,
         mode?: PeekMode,
@@ -54,11 +88,33 @@ export class SidePeekManager {
         anchorEl?: HTMLElement | null
     ): Promise<void> {
         const leaf = this.resolveTargetLeaf(targetLeaf, anchorEl);
-        const chosenMode = mode ?? this.plugin.settings.defaultPeekMode;
+        const allowPeek = this.plugin.supportsPeekDrawers();
+        let chosenMode: PeekMode;
+
+        if (!allowPeek) {
+            if (mode === "full" || mode === "tab" || mode === "split") {
+                chosenMode = mode;
+            } else {
+                chosenMode = this.plugin.settings.tabRowOpenMode;
+            }
+        } else {
+            chosenMode = mode ?? this.plugin.settings.defaultPeekMode;
+        }
+
+        if (chosenMode === "tab") {
+            await this.plugin.openPath(file.path, true);
+            return;
+        }
+
+        if (chosenMode === "split") {
+            await this.openInSplit(file, leaf);
+            return;
+        }
+
         if (chosenMode === "full") {
             if (leaf) {
                 this.closeForLeaf(leaf);
-                await leaf.openFile(file, { active: true });
+                await this.plugin.openFileInLeaf(leaf, file);
             } else {
                 await this.plugin.openPath(file.path);
             }
@@ -158,6 +214,10 @@ export class SidePeekManager {
     }
 
     syncSettings(): void {
+        if (!this.plugin.supportsPeekDrawers()) {
+            this.close();
+            return;
+        }
         for (const entry of this.entries.values()) {
             if (entry.mode !== "side") continue;
             const panel = entry.hostEl.querySelector<HTMLElement>(

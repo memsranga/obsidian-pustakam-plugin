@@ -1,4 +1,4 @@
-export type WorkspaceTheme = "notion";
+export type WorkspaceTheme = "notion" | "vscode";
 
 export type PageFont = "default" | "serif" | "mono";
 
@@ -14,7 +14,9 @@ export type PillColorName =
     | "pink"
     | "red";
 
-export type PeekMode = "side" | "center" | "full";
+export type PeekMode = "side" | "center" | "full" | "tab" | "split";
+
+export type TabOpenMode = "split" | "tab";
 
 export type IconKind = "emoji" | "lucide";
 
@@ -59,6 +61,7 @@ export interface PustakamSettings {
     enableSlashCommands: boolean;
     interceptBaseFiles: boolean;
     defaultPeekMode: PeekMode;
+    tabRowOpenMode: TabOpenMode;
     sidePeekWidthPx: number;
     favorites: string[];
     expandedPaths: string[];

@@ -18,6 +18,7 @@
         columns: ResolvedPropertyColumn[];
         rows: DatabaseRow[];
         sorts: SortRule[];
+        supportsPeek?: boolean;
         onOpenRow: (
             row: DatabaseRow,
             mode?: PeekMode,
@@ -40,6 +41,7 @@
         columns,
         rows,
         sorts,
+        supportsPeek = true,
         onOpenRow,
         onDeleteRow,
         onUpdateCell,
@@ -90,21 +92,37 @@
     function openRowMenu(event: MouseEvent, row: DatabaseRow): void {
         event.preventDefault();
         const menu = new Menu();
+        if (supportsPeek) {
+            menu.addItem((item) =>
+                item
+                    .setTitle("Open in side peek")
+                    .setIcon("panel-right-open")
+                    .onClick(() => onOpenRow(row, "side"))
+            );
+            menu.addItem((item) =>
+                item
+                    .setTitle("Open in center peek")
+                    .setIcon("square")
+                    .onClick(() => onOpenRow(row, "center"))
+            );
+        }
         menu.addItem((item) =>
             item
-                .setTitle("Open in side peek")
-                .setIcon("panel-right-open")
-                .onClick(() => onOpenRow(row, "side"))
+                .setTitle("Open in split tab")
+                .setIcon("columns-2")
+                .onClick(() => onOpenRow(row, "split"))
         );
         menu.addItem((item) =>
             item
-                .setTitle("Open in center peek")
-                .setIcon("square")
-                .onClick(() => onOpenRow(row, "center"))
+                .setTitle("Open in new tab")
+                .setIcon("file-plus")
+                .onClick(() => onOpenRow(row, "tab"))
         );
         menu.addItem((item) =>
             item
-                .setTitle("Open as full page")
+                .setTitle(
+                    supportsPeek ? "Open as full page" : "Open in current tab"
+                )
                 .setIcon("maximize-2")
                 .onClick(() => onOpenRow(row, "full"))
         );
@@ -298,7 +316,9 @@
                                     >
                                         <span
                                             class="n-ico-xs"
-                                            use:lucide={"panel-right-open"}
+                                            use:lucide={supportsPeek
+                                                ? "panel-right-open"
+                                                : "columns-2"}
                                         ></span>
                                         <span>OPEN</span>
                                     </button>

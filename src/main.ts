@@ -100,13 +100,23 @@ export default class PustakamPlugin extends Plugin {
                 } else if (file instanceof TFile && file.extension === "md") {
                     menu.addItem((item) =>
                         item
-                            .setTitle("Open in side peek")
-                            .setIcon("panel-right-open")
+                            .setTitle(
+                                this.supportsPeekDrawers()
+                                    ? "Open in side peek"
+                                    : "Open in split tab"
+                            )
+                            .setIcon(
+                                this.supportsPeekDrawers()
+                                    ? "panel-right-open"
+                                    : "columns-2"
+                            )
                             .onClick(
                                 () =>
                                     void this.sidePeekManager.openFile(
                                         file,
-                                        "side"
+                                        this.supportsPeekDrawers()
+                                            ? "side"
+                                            : "split"
                                     )
                             )
                     );
@@ -234,6 +244,11 @@ export default class PustakamPlugin extends Plugin {
         await this.saveData(this.settings);
     }
 
+    supportsPeekDrawers(): boolean {
+        if (!this.settings.enablePustakamTheme) return true;
+        return getThemeDescriptor(this.settings.theme).supportsPeekDrawers;
+    }
+
     registerThemedDocument(doc: Document | null | undefined): void {
         if (!doc) return;
         this.themedDocuments.add(doc);
@@ -258,7 +273,7 @@ export default class PustakamPlugin extends Plugin {
         doc.body.addClass(activeTheme.bodyClass);
         doc.body.toggleClass(
             "pustakam-hide-ribbon",
-            this.settings.hideObsidianRibbon
+            !activeTheme.alwaysShowRibbon && this.settings.hideObsidianRibbon
         );
         doc.body.toggleClass(
             "pustakam-font-serif",
@@ -308,14 +323,7 @@ export default class PustakamPlugin extends Plugin {
         new QuickFindModal(this).open();
     }
 
-    async openPath(filePath: string, newTab = false): Promise<void> {
-        const target = this.app.vault.getAbstractFileByPath(filePath);
-        if (!(target instanceof TFile)) return;
-
-        const leaf = this.app.workspace.getLeaf(newTab ? "tab" : false);
-        if (!newTab) {
-            this.sidePeekManager.closeForLeaf(leaf);
-        }
+    async openFileInLeaf(leaf: WorkspaceLeaf, target: TFile): Promise<void> {
         if (target.extension === "base") {
             await leaf.setViewState({
                 type: DATABASE_VIEW_CONFIG.type,
@@ -327,6 +335,18 @@ export default class PustakamPlugin extends Plugin {
         }
 
         await leaf.openFile(target, { active: true });
+        this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    }
+
+    async openPath(filePath: string, newTab = false): Promise<void> {
+        const target = this.app.vault.getAbstractFileByPath(filePath);
+        if (!(target instanceof TFile)) return;
+
+        const leaf = this.app.workspace.getLeaf(newTab ? "tab" : false);
+        if (!newTab) {
+            this.sidePeekManager.closeForLeaf(leaf);
+        }
+        await this.openFileInLeaf(leaf, target);
     }
 
     isFavorite(path: string): boolean {

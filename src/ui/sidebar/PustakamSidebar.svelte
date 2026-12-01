@@ -33,6 +33,7 @@
     let favoritesOpen = $state(true);
     let recentsOpen = $state(true);
     let pagesOpen = $state(true);
+    let supportsPeek = $state(true);
     let isRootDragOver = $state(false);
 
     let favoriteNodes = $derived(collectFavoriteNodes(tree));
@@ -72,6 +73,7 @@
         recentItems = buildRecentItems();
         activePath = plugin.app.workspace.getActiveFile()?.path ?? null;
         expandedSet = new Set(plugin.settings.expandedPaths);
+        supportsPeek = plugin.supportsPeekDrawers();
     }
 
     $effect(() => {
@@ -170,7 +172,10 @@
         if (!node.filePath) return;
         const f = plugin.app.vault.getAbstractFileByPath(node.filePath);
         if (f instanceof TFile) {
-            await plugin.sidePeekManager.openFile(f, "side");
+            await plugin.sidePeekManager.openFile(
+                f,
+                supportsPeek ? "side" : "split"
+            );
         }
     }
 
@@ -388,6 +393,7 @@
                             depth={0}
                             {activePath}
                             {expandedSet}
+                            {supportsPeek}
                             onSelect={handleSelect}
                             onToggleExpand={handleToggleExpand}
                             onAddSubpage={handleAddSubpage}

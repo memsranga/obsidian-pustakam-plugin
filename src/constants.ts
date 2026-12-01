@@ -37,6 +37,7 @@ export const DEFAULT_SETTINGS: PustakamSettings = {
     enableSlashCommands: true,
     interceptBaseFiles: true,
     defaultPeekMode: "side",
+    tabRowOpenMode: "split",
     sidePeekWidthPx: 640,
     favorites: [],
     expandedPaths: [],

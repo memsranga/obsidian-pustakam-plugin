@@ -49,6 +49,7 @@ export default defineConfig(
                         "GitHub",
                         "Pustakam",
                         "Notion",
+                        "VS Code",
                         "Evernote",
                         "Lucide",
                         "Lyon",
