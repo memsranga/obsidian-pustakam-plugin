@@ -1,6 +1,6 @@
 {
     "name": "obsidian-pustakam-plugin",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Clean workspace UI, nested pages, slash commands, databases, views, filters, and drawers for Obsidian.",
     "main": "main.js",
     "scripts": {
