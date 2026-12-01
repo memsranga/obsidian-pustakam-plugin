@@ -5,6 +5,6 @@
     "minAppVersion": "1.13.0",
     "description": "Clean block-style workspace with pluggable themes, refined typography, nested page sidebar, popovers, slash commands, databases, views, filters, and side-peek drawers.",
     "author": "memsranga",
-    "authorUrl": "https://github.com/memsranga/obsidian-pustakam-plugin",
+    "authorUrl": "https://github.com/memsranga",
     "isDesktopOnly": false
 }

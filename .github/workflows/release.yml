@@ -6,14 +6,16 @@ on:
       - "[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
+  id-token: write
   contents: write
+  attestations: write
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -27,13 +29,15 @@ jobs:
       - run: npm ci
       - run: npm run all
       - run: npm run build
-      - name: Package zip archive
-        run: |
-          mkdir -p pustakam
-          cp main.js manifest.json styles.css pustakam/
-          zip -r "pustakam-${{ github.ref_name }}.zip" pustakam
+      - name: Attest build provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
@@ -44,4 +48,3 @@ jobs:
             main.js
             manifest.json
             styles.css
-            pustakam-${{ github.ref_name }}.zip
