@@ -180,68 +180,72 @@ export function isTinyImage(img: Element): boolean {
 
 const tag = (el: Element): string => el.localName.toLowerCase();
 
+function collectInlineNode(node: Node, out: InlineBuilder, ctx: Context): void {
+    if (node.nodeType === 3) {
+        out.append(node.textContent ?? "");
+        return;
+    }
+    if (node.nodeType !== 1) return;
+    const child = node as Element;
+    const name = tag(child);
+    if (name === "br") {
+        out.space();
+        return;
+    }
+    if (name === "math") {
+        const tex = texOf(child);
+        const mark = out.openMark("math", tex ? { tex } : {});
+        out.append(mathFallbackText(child));
+        out.closeMark(mark);
+        return;
+    }
+    if (
+        name === "img" ||
+        name === "svg" ||
+        name === "picture" ||
+        name === "video" ||
+        name === "audio"
+    ) {
+        return;
+    }
+    let kind: IngestMarkKind | null = null;
+    let href: string | undefined;
+    if (name === "a") {
+        href = resolveUrl(child.getAttribute("href"), ctx.options.baseUrl);
+        if (href) kind = "link";
+    } else if (
+        name === "em" ||
+        name === "i" ||
+        name === "var" ||
+        name === "dfn"
+    ) {
+        kind = "em";
+    } else if (name === "strong" || name === "b") {
+        kind = "strong";
+    } else if (
+        name === "code" ||
+        name === "kbd" ||
+        name === "samp" ||
+        name === "tt"
+    ) {
+        kind = "code";
+    } else if (name === "sup") {
+        kind = "sup";
+    } else if (name === "sub") {
+        kind = "sub";
+    }
+    if (BLOCK_TAGS.has(name)) out.space();
+    const mark = kind ? out.openMark(kind, href ? { href } : {}) : null;
+    collectInline(child, out, ctx);
+    if (mark) out.closeMark(mark);
+    if (BLOCK_TAGS.has(name) || child.classList.contains("ltx_tag")) {
+        out.space();
+    }
+}
+
 function collectInline(el: Element, out: InlineBuilder, ctx: Context): void {
     for (const node of Array.from(el.childNodes)) {
-        if (node.nodeType === 3) {
-            out.append(node.textContent ?? "");
-            continue;
-        }
-        if (node.nodeType !== 1) continue;
-        const child = node as Element;
-        const name = tag(child);
-        if (name === "br") {
-            out.space();
-            continue;
-        }
-        if (name === "math") {
-            const tex = texOf(child);
-            const mark = out.openMark("math", tex ? { tex } : {});
-            out.append(mathFallbackText(child));
-            out.closeMark(mark);
-            continue;
-        }
-        if (
-            name === "img" ||
-            name === "svg" ||
-            name === "picture" ||
-            name === "video" ||
-            name === "audio"
-        ) {
-            continue;
-        }
-        let kind: IngestMarkKind | null = null;
-        let href: string | undefined;
-        if (name === "a") {
-            href = resolveUrl(child.getAttribute("href"), ctx.options.baseUrl);
-            if (href) kind = "link";
-        } else if (
-            name === "em" ||
-            name === "i" ||
-            name === "var" ||
-            name === "dfn"
-        ) {
-            kind = "em";
-        } else if (name === "strong" || name === "b") {
-            kind = "strong";
-        } else if (
-            name === "code" ||
-            name === "kbd" ||
-            name === "samp" ||
-            name === "tt"
-        ) {
-            kind = "code";
-        } else if (name === "sup") {
-            kind = "sup";
-        } else if (name === "sub") {
-            kind = "sub";
-        }
-        if (BLOCK_TAGS.has(name)) out.space();
-        const mark = kind ? out.openMark(kind, href ? { href } : {}) : null;
-        collectInline(child, out, ctx);
-        if (mark) out.closeMark(mark);
-        if (BLOCK_TAGS.has(name) || child.classList.contains("ltx_tag")) {
-            out.space();
-        }
+        collectInlineNode(node, out, ctx);
     }
 }
 
@@ -418,10 +422,8 @@ function listBlocks(
                     deferred.push(child);
                     continue;
                 }
-                const wrapper = li.ownerDocument.createElement("span");
-                wrapper.appendChild(child.cloneNode(true));
                 if (BLOCK_TAGS.has(name)) builder.space();
-                collectInline(wrapper, builder, ctx);
+                collectInlineNode(child, builder, ctx);
                 if (BLOCK_TAGS.has(name)) builder.space();
             } else if (node.nodeType === 3) {
                 builder.append(node.textContent ?? "");
@@ -622,9 +624,7 @@ function walkChildren(
             flush();
             walkBlock(el, ctx, out);
         } else {
-            const wrapper = el.ownerDocument.createElement("span");
-            wrapper.appendChild(el.cloneNode(true));
-            collectInline(wrapper, builder, ctx);
+            collectInlineNode(el, builder, ctx);
         }
     }
     flush();

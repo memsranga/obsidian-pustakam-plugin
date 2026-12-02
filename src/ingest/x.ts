@@ -1,6 +1,6 @@
-import { htmlToBlocks } from "./blocks";
+import { htmlToBlocks, resolveUrl } from "./blocks";
 import { cleanDocument } from "./clean";
-import type { IngestBlock } from "./types";
+import type { IngestBlock, IngestInlineMark } from "./types";
 
 export interface XPost {
     title: string;
@@ -55,40 +55,67 @@ function authorOf(post: Element): string | undefined {
     return undefined;
 }
 
-function postParagraphs(text: Element, doc: Document): Element {
-    const container = doc.createElement("div");
-    let p = doc.createElement("p");
-    const flush = (): void => {
-        if ((p.textContent ?? "").trim()) container.append(p);
-        p = doc.createElement("p");
+function postBlocks(text: Element, baseUrl: string): IngestBlock[] {
+    const blocks: IngestBlock[] = [];
+    let currentText = "";
+    let currentMarks: IngestInlineMark[] = [];
+
+    const appendText = (raw: string, href?: string): void => {
+        let normalized = raw.replace(/\s+/g, " ");
+        if (currentText === "" || currentText.endsWith(" ")) {
+            normalized = normalized.replace(/^ +/, "");
+        }
+        if (!normalized) return;
+        const start = currentText.length;
+        currentText += normalized;
+        if (href) {
+            const end = currentText.trimEnd().length;
+            if (end > start) {
+                currentMarks.push({ kind: "link", start, end, href });
+            }
+        }
     };
+
+    const flush = (): void => {
+        const trimmed = currentText.trim();
+        if (trimmed) {
+            const marks = currentMarks
+                .map((m) => ({
+                    ...m,
+                    end: Math.min(m.end, trimmed.length),
+                }))
+                .filter((m) => m.end > m.start);
+            blocks.push({ kind: "paragraph", text: trimmed, marks });
+        }
+        currentText = "";
+        currentMarks = [];
+    };
+
     const walk = (node: Node): void => {
         if (node.nodeType === 3) {
             const lines = (node.textContent ?? "").split("\n");
             lines.forEach((line, i) => {
                 if (i > 0) flush();
-                if (line) p.append(doc.createTextNode(line));
+                if (line) appendText(line);
             });
             return;
         }
         if (node.nodeType !== 1) return;
         const el = node as Element;
         if (el.localName === "a") {
-            const link = doc.createElement("a");
-            const href = el.getAttribute("href");
-            if (href) link.setAttribute("href", href);
-            link.textContent = el.textContent ?? "";
-            p.append(link);
+            const href = resolveUrl(el.getAttribute("href"), baseUrl);
+            appendText(el.textContent ?? "", href);
         } else if (el.localName === "img") {
             const alt = el.getAttribute("alt");
-            if (alt) p.append(doc.createTextNode(alt));
+            if (alt) appendText(alt);
         } else {
             Array.from(el.childNodes).forEach(walk);
         }
     };
+
     Array.from(text.childNodes).forEach(walk);
     flush();
-    return container;
+    return blocks;
 }
 
 function titleFrom(blocks: IngestBlock[], fallback: string): string {
@@ -136,12 +163,7 @@ export function extractXPost(
             if (authorOf(post) !== handle) break;
             const text = post.querySelector("div[lang], span[lang]");
             if (!text) break;
-            blocks.push(
-                ...htmlToBlocks(postParagraphs(text, doc), {
-                    baseUrl,
-                    trimEdges: false,
-                })
-            );
+            blocks.push(...postBlocks(text, baseUrl));
         }
     }
     return {

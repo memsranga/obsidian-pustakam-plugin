@@ -100,7 +100,6 @@ type CaretDoc = Document & {
         x: number,
         y: number
     ) => { offsetNode: Node; offset: number } | null;
-    caretRangeFromPoint?: (x: number, y: number) => Range | null;
 };
 
 export function canonicalAtPoint(
@@ -109,17 +108,10 @@ export function canonicalAtPoint(
     y: number
 ): number | null {
     const caretDoc = ownerDoc as CaretDoc;
-    let node: Node | null = null;
-    let offset = 0;
-    if (typeof caretDoc.caretPositionFromPoint === "function") {
-        const pos = caretDoc.caretPositionFromPoint(x, y);
-        node = pos?.offsetNode ?? null;
-        offset = pos?.offset ?? 0;
-    } else if (typeof caretDoc.caretRangeFromPoint === "function") {
-        const range = caretDoc.caretRangeFromPoint(x, y);
-        node = range?.startContainer ?? null;
-        offset = range?.startOffset ?? 0;
-    }
+    if (typeof caretDoc.caretPositionFromPoint !== "function") return null;
+    const pos = caretDoc.caretPositionFromPoint(x, y);
+    const node = pos?.offsetNode ?? null;
+    const offset = pos?.offset ?? 0;
     if (!node) return null;
     const element =
         node.nodeType === 1 ? (node as Element) : node.parentElement;
@@ -144,32 +136,30 @@ export function hoverHighlightAtPoint(
     if (!sentence) return null;
     const offset = canonicalAtPoint(ownerDoc, x, y);
     let word: TextRange | null = null;
-    if (offset !== null) {
-        const sentenceText = index.doc.text.slice(sentence.start, sentence.end);
-        for (const match of sentenceText.matchAll(/\S+/g)) {
-            const matchIndex = match.index ?? 0;
-            const start = sentence.start + matchIndex;
-            const end = start + match[0].length;
-            if (offset < start || offset > end) continue;
-            const range = canonicalToRange(
-                root,
-                index.doc,
-                { start, end },
-                ownerDoc
-            );
-            if (
-                range &&
-                Array.from(range.getClientRects()).some(
-                    (rect) =>
-                        x >= rect.left &&
-                        x <= rect.right &&
-                        y >= rect.top &&
-                        y <= rect.bottom
-                )
-            ) {
-                word = { start, end };
-                break;
-            }
+    const sentenceText = index.doc.text.slice(sentence.start, sentence.end);
+    for (const match of sentenceText.matchAll(/\S+/g)) {
+        const matchIndex = match.index ?? 0;
+        const start = sentence.start + matchIndex;
+        const end = start + match[0].length;
+        if (offset !== null && (offset < start || offset > end)) continue;
+        const range = canonicalToRange(
+            root,
+            index.doc,
+            { start, end },
+            ownerDoc
+        );
+        if (
+            range &&
+            Array.from(range.getClientRects()).some(
+                (rect) =>
+                    x >= rect.left &&
+                    x <= rect.right &&
+                    y >= rect.top &&
+                    y <= rect.bottom
+            )
+        ) {
+            word = { start, end };
+            break;
         }
     }
     return { sentenceId: sentence.id, word };

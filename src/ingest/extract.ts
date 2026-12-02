@@ -289,7 +289,7 @@ export function extractArticle(
     resolveStreamedContent(doc);
     const baseUrl = effectiveBase(doc, options.url);
     for (const el of Array.from(doc.querySelectorAll("base"))) el.remove();
-    const base = doc.createElement("base");
+    const base = doc.createElementNS("http://www.w3.org/1999/xhtml", "base");
     base.setAttribute("href", baseUrl);
     doc.head.prepend(base);
     normalizeMath(doc);
