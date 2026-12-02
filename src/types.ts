@@ -59,6 +59,7 @@ export interface PustakamSettings {
     showPageProperties: boolean;
     showSubpageList: boolean;
     enableSlashCommands: boolean;
+    slashCommandsByTheme: Partial<Record<WorkspaceTheme, boolean>>;
     interceptBaseFiles: boolean;
     defaultPeekMode: PeekMode;
     tabRowOpenMode: TabOpenMode;

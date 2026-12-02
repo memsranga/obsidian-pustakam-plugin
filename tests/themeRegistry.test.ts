@@ -3,6 +3,7 @@ import {
     getAllThemeBodyClasses,
     getThemeDescriptor,
     getThemeDropdownOptions,
+    resolveSlashCommandsEnabled,
     WORKSPACE_THEMES,
 } from "src/themes/themeRegistry";
 
@@ -16,6 +17,7 @@ describe("themeRegistry", () => {
             alwaysShowRibbon: false,
             hidePageHeader: false,
             supportsPeekDrawers: true,
+            defaultEnableSlashCommands: true,
         });
         expect(getThemeDescriptor("vscode")).toEqual({
             id: "vscode",
@@ -24,6 +26,7 @@ describe("themeRegistry", () => {
             alwaysShowRibbon: true,
             hidePageHeader: true,
             supportsPeekDrawers: false,
+            defaultEnableSlashCommands: false,
         });
         expect(getAllThemeBodyClasses()).toEqual([
             "pustakam-theme-notion",
@@ -33,5 +36,43 @@ describe("themeRegistry", () => {
             notion: "Notion",
             vscode: "VS Code",
         });
+    });
+
+    it("defaults slash commands off in VS Code theme and honors per-theme overrides", () => {
+        expect(
+            resolveSlashCommandsEnabled({
+                enablePustakamTheme: true,
+                theme: "vscode",
+                enableSlashCommands: true,
+                slashCommandsByTheme: {},
+            })
+        ).toBe(false);
+
+        expect(
+            resolveSlashCommandsEnabled({
+                enablePustakamTheme: true,
+                theme: "notion",
+                enableSlashCommands: true,
+                slashCommandsByTheme: {},
+            })
+        ).toBe(true);
+
+        expect(
+            resolveSlashCommandsEnabled({
+                enablePustakamTheme: true,
+                theme: "vscode",
+                enableSlashCommands: true,
+                slashCommandsByTheme: { vscode: true },
+            })
+        ).toBe(true);
+
+        expect(
+            resolveSlashCommandsEnabled({
+                enablePustakamTheme: false,
+                theme: "vscode",
+                enableSlashCommands: true,
+                slashCommandsByTheme: { vscode: false },
+            })
+        ).toBe(true);
     });
 });

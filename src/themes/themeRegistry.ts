@@ -1,4 +1,4 @@
-import type { WorkspaceTheme } from "src/types";
+import type { PustakamSettings, WorkspaceTheme } from "src/types";
 
 export interface WorkspaceThemeDescriptor {
     id: WorkspaceTheme;
@@ -7,6 +7,7 @@ export interface WorkspaceThemeDescriptor {
     alwaysShowRibbon: boolean;
     hidePageHeader: boolean;
     supportsPeekDrawers: boolean;
+    defaultEnableSlashCommands: boolean;
 }
 
 export const WORKSPACE_THEMES: readonly WorkspaceThemeDescriptor[] = [
@@ -17,6 +18,7 @@ export const WORKSPACE_THEMES: readonly WorkspaceThemeDescriptor[] = [
         alwaysShowRibbon: false,
         hidePageHeader: false,
         supportsPeekDrawers: true,
+        defaultEnableSlashCommands: true,
     },
     {
         id: "vscode",
@@ -25,6 +27,7 @@ export const WORKSPACE_THEMES: readonly WorkspaceThemeDescriptor[] = [
         alwaysShowRibbon: true,
         hidePageHeader: true,
         supportsPeekDrawers: false,
+        defaultEnableSlashCommands: false,
     },
 ] as const;
 
@@ -34,6 +37,25 @@ export function getThemeDescriptor(
     return (
         WORKSPACE_THEMES.find((t) => t.id === themeId) ?? WORKSPACE_THEMES[0]!
     );
+}
+
+export function resolveSlashCommandsEnabled(
+    settings: Pick<
+        PustakamSettings,
+        | "enablePustakamTheme"
+        | "theme"
+        | "enableSlashCommands"
+        | "slashCommandsByTheme"
+    >
+): boolean {
+    if (!settings.enablePustakamTheme) {
+        return settings.enableSlashCommands;
+    }
+    const override = settings.slashCommandsByTheme[settings.theme];
+    if (typeof override === "boolean") {
+        return override;
+    }
+    return getThemeDescriptor(settings.theme).defaultEnableSlashCommands;
 }
 
 export function getAllThemeBodyClasses(): string[] {

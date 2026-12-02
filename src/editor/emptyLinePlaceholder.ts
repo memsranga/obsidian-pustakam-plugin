@@ -94,17 +94,22 @@ export function createEmptyLinePlaceholderExtension(
     return ViewPlugin.fromClass(
         class {
             decorations: DecorationSet;
+            private lastEnabled: boolean;
 
             constructor(view: EditorView) {
+                this.lastEnabled = isEnabled();
                 this.decorations = buildDecorations(view, isEnabled);
             }
 
             update(update: ViewUpdate): void {
+                const enabled = isEnabled();
                 if (
+                    enabled !== this.lastEnabled ||
                     update.docChanged ||
                     update.selectionSet ||
                     update.focusChanged
                 ) {
+                    this.lastEnabled = enabled;
                     this.decorations = buildDecorations(update.view, isEnabled);
                 }
             }

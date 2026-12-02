@@ -14,6 +14,7 @@ import { PustakamSettingTab } from "src/setting/settings";
 import {
     getAllThemeBodyClasses,
     getThemeDescriptor,
+    resolveSlashCommandsEnabled,
 } from "src/themes/themeRegistry";
 import type { PustakamSettings } from "src/types";
 import { PustakamDatabaseView } from "src/ui/database/databaseView";
@@ -57,8 +58,8 @@ export default class PustakamPlugin extends Plugin {
 
         this.registerEditorSuggest(new PustakamSlashSuggest(this));
         this.registerEditorExtension(
-            createEmptyLinePlaceholderExtension(
-                () => this.settings.enableSlashCommands
+            createEmptyLinePlaceholderExtension(() =>
+                this.isSlashCommandsEnabled()
             )
         );
 
@@ -237,7 +238,20 @@ export default class PustakamPlugin extends Plugin {
     async loadSettings(): Promise<void> {
         const saved =
             (await this.loadData()) as Partial<PustakamSettings> | null;
-        this.settings = Object.assign({}, DEFAULT_SETTINGS, saved ?? {});
+        const slashCommandsByTheme = {
+            ...(saved?.slashCommandsByTheme ?? {}),
+        };
+        if (
+            saved &&
+            saved.slashCommandsByTheme === undefined &&
+            saved.enableSlashCommands === false &&
+            (saved.theme ?? DEFAULT_SETTINGS.theme) === "notion"
+        ) {
+            slashCommandsByTheme.notion = false;
+        }
+        this.settings = Object.assign({}, DEFAULT_SETTINGS, saved ?? {}, {
+            slashCommandsByTheme,
+        });
     }
 
     async saveSettings(): Promise<void> {
@@ -247,6 +261,10 @@ export default class PustakamPlugin extends Plugin {
     supportsPeekDrawers(): boolean {
         if (!this.settings.enablePustakamTheme) return true;
         return getThemeDescriptor(this.settings.theme).supportsPeekDrawers;
+    }
+
+    isSlashCommandsEnabled(): boolean {
+        return resolveSlashCommandsEnabled(this.settings);
     }
 
     registerThemedDocument(doc: Document | null | undefined): void {
@@ -417,6 +435,7 @@ export default class PustakamPlugin extends Plugin {
         this.refreshSidebar();
         this.reloadOpenDatabases();
         this.sidePeekManager.syncSettings();
+        this.app.workspace.updateOptions();
     }
 
     private scheduleSidebarRefresh(): void {

@@ -50,7 +50,7 @@ export class PustakamSlashSuggest extends EditorSuggest<SlashCommandItem> {
         editor: Editor,
         _file: TFile | null
     ): EditorSuggestTriggerInfo | null {
-        if (!this.plugin.settings.enableSlashCommands) return null;
+        if (!this.plugin.isSlashCommandsEnabled()) return null;
         const line = editor.getLine(cursor.line);
         const before = line.slice(0, cursor.ch);
         const match = /(?:^|\s)\/([^\s/]*)$/.exec(before);

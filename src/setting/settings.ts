@@ -75,6 +75,9 @@ export class PustakamSettingTab extends PluginSettingTab {
         if (key === "hiddenFoldersText") {
             return this.settings.hiddenFolders.join("\n");
         }
+        if (key === "enableSlashCommands") {
+            return this.plugin.isSlashCommandsEnabled();
+        }
         return (this.settings as unknown as Record<string, unknown>)[key];
     }
 
@@ -85,6 +88,16 @@ export class PustakamSettingTab extends PluginSettingTab {
                 .split("\n")
                 .map((s) => s.trim())
                 .filter(Boolean);
+        } else if (key === "enableSlashCommands") {
+            const enabled = Boolean(value);
+            if (this.settings.enablePustakamTheme) {
+                this.settings.slashCommandsByTheme = {
+                    ...this.settings.slashCommandsByTheme,
+                    [this.settings.theme]: enabled,
+                };
+            } else {
+                this.settings.enableSlashCommands = enabled;
+            }
         } else {
             (this.settings as unknown as Record<string, unknown>)[key] = value;
         }
@@ -92,6 +105,9 @@ export class PustakamSettingTab extends PluginSettingTab {
         this.plugin.registerThemedDocument(this.containerEl?.ownerDocument);
         this.plugin.applyThemeSettings();
         this.plugin.refreshAllViews();
+        if (key === "theme" || key === "enablePustakamTheme") {
+            this.update();
+        }
     }
 
     getSettingDefinitions(): SettingDefinitionItem[] {
@@ -304,6 +320,7 @@ export class PustakamSettingTab extends PluginSettingTab {
                                         favorites,
                                         expandedPaths,
                                         recentPaths,
+                                        slashCommandsByTheme: {},
                                         hiddenFolders: [
                                             ...DEFAULT_SETTINGS.hiddenFolders,
                                         ],

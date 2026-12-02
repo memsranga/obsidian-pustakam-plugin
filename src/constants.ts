@@ -35,6 +35,7 @@ export const DEFAULT_SETTINGS: PustakamSettings = {
     showPageProperties: true,
     showSubpageList: false,
     enableSlashCommands: true,
+    slashCommandsByTheme: {},
     interceptBaseFiles: true,
     defaultPeekMode: "side",
     tabRowOpenMode: "split",
