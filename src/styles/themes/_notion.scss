@@ -29,10 +29,8 @@ body.pustakam-theme.pustakam-theme-notion.theme-light .pustakam-scope {
 
     --n-border: rgba(55, 53, 47, 0.09);
     --n-border-strong: rgba(55, 53, 47, 0.16);
-    --n-accent: #2383e2;
-    --n-accent-hover: #0077d4;
-    --n-accent-soft: rgba(35, 131, 226, 0.12);
-    --n-accent-border: rgba(35, 131, 226, 0.35);
+    --n-accent-soft: color-mix(in srgb, var(--n-accent) 12%, transparent);
+    --n-accent-border: color-mix(in srgb, var(--n-accent) 35%, transparent);
     --n-danger: #e03e3e;
 
     --n-shadow-popover:
@@ -87,10 +85,8 @@ body.pustakam-theme.pustakam-theme-notion.theme-dark .pustakam-scope {
 
     --n-border: rgba(255, 255, 255, 0.094);
     --n-border-strong: rgba(255, 255, 255, 0.16);
-    --n-accent: #2383e2;
-    --n-accent-hover: #3b95ee;
-    --n-accent-soft: rgba(35, 131, 226, 0.22);
-    --n-accent-border: rgba(35, 131, 226, 0.5);
+    --n-accent-soft: color-mix(in srgb, var(--n-accent) 22%, transparent);
+    --n-accent-border: color-mix(in srgb, var(--n-accent) 50%, transparent);
     --n-danger: #eb5757;
 
     --n-shadow-popover:

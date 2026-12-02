@@ -293,7 +293,7 @@
 
     .n-filter-pill:hover,
     .n-filter-pill.is-open {
-        background-color: rgba(35, 131, 226, 0.2);
+        background-color: color-mix(in srgb, var(--n-accent) 20%, transparent);
     }
 
     .n-pill-prop {
