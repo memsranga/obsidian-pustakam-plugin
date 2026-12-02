@@ -39,6 +39,7 @@ export interface PageMeta {
     fullWidth?: boolean;
     locked?: boolean;
     showProperties?: boolean;
+    tether?: boolean;
 }
 
 export interface PustakamSettings {
@@ -58,6 +59,7 @@ export interface PustakamSettings {
     showSubpageList: boolean;
     enableSlashCommands: boolean;
     interceptBaseFiles: boolean;
+    enableTether: boolean;
     defaultPeekMode: PeekMode;
     sidePeekWidthPx: number;
     favorites: string[];

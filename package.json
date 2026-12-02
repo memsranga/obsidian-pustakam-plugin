@@ -55,6 +55,7 @@
     "dependencies": {
         "@codemirror/state": "^6.5.2",
         "@codemirror/view": "^6.36.0",
+        "@mozilla/readability": "^0.6.0",
         "svelte": "^5.43.0",
         "yaml": "^2.8.0"
     },

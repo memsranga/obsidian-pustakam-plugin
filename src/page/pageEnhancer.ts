@@ -98,6 +98,8 @@ export class PageEnhancer {
         const showProperties =
             meta.showProperties ?? this.plugin.settings.showPageProperties;
         const locked = Boolean(meta.locked);
+        const tetherEnabled = this.plugin.settings.enableTether;
+        const isTether = tetherEnabled && Boolean(meta.tether);
 
         containerEl.addClass("pustakam-page-leaf");
         containerEl.toggleClass("pustakam-font-serif", font === "serif");
@@ -131,6 +133,8 @@ export class PageEnhancer {
             fullWidth,
             showProperties,
             locked,
+            tetherEnabled,
+            isTether,
             lastEditedText,
         ]);
 
@@ -182,6 +186,7 @@ export class PageEnhancer {
                     fullWidth,
                     showProperties,
                     locked,
+                    isTether,
                     wordCount,
                     lastEditedText,
                     onNavigateBack: () => {
@@ -221,6 +226,17 @@ export class PageEnhancer {
                             })
                             .then(() => this.enhanceLeaf(leaf));
                     },
+                    ...(tetherEnabled && {
+                        onOpenFocusRead: () => {
+                            this.plugin.focusReaderManager.openFile(file, leaf);
+                        },
+                        onImportArticle: () => {
+                            this.plugin.openImportArticle({
+                                parentFile: file,
+                                defaultPlacement: "subpage",
+                            });
+                        },
+                    }),
                     onCopyLink: () => {
                         void navigator.clipboard.writeText(
                             `[[${file.basename}]]`

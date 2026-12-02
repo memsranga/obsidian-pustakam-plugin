@@ -49,6 +49,11 @@
     let fallbackEditorEl = $state<HTMLTextAreaElement | null>(null);
     let useFallback = $state(false);
     let isResizing = $state(false);
+    let reloadNonce = $state(0);
+    let tetherEnabled = $state(false);
+    let pageHeaderRef = $state<{ refresh?: (nextFile?: TFile) => void } | null>(
+        null
+    );
     let liveEditor: EmbeddedLiveEditor | null = null;
     let saveTimer: ReturnType<typeof setTimeout> | null = null;
     let dirty = false;
@@ -67,6 +72,7 @@
         meta.showProperties ?? plugin.settings.showPageProperties
     );
     let activeLocked = $derived(Boolean(meta.locked));
+    let isTether = $derived(Boolean(meta.tether));
     let wordCount = $derived(
         bodyText.trim().split(/\s+/).filter(Boolean).length
     );
@@ -87,9 +93,23 @@
 
     let lastEditedText = $derived(formatLastEdited(file.stat.mtime));
 
-    function refreshMeta(): void {
-        const cache = plugin.app.metadataCache.getFileCache(file);
-        meta = parsePageMetaFromFrontmatter(cache?.frontmatter, file.basename);
+    function refreshMeta(nextFile?: TFile): void {
+        const target = nextFile ?? file;
+        tetherEnabled = plugin.settings.enableTether;
+        const cache = plugin.app.metadataCache.getFileCache(target);
+        meta = parsePageMetaFromFrontmatter(
+            cache?.frontmatter,
+            target.basename
+        );
+        pageHeaderRef?.refresh?.(target);
+    }
+
+    export function refreshSettings(): void {
+        refreshMeta();
+    }
+
+    export function refreshFile(nextFile?: TFile): void {
+        refreshMeta(nextFile);
     }
 
     async function persistBody(targetFile: TFile = file): Promise<void> {
@@ -164,6 +184,7 @@
     $effect(() => {
         const currentFile = file;
         const host = liveHostEl;
+        void reloadNonce;
         if (!host) return;
         let cancelled = false;
         void mountLiveBody(currentFile, () => cancelled);
@@ -216,6 +237,32 @@
     async function copyPageLink(): Promise<void> {
         await navigator.clipboard.writeText(`[[${file.basename}]]`);
         new Notice("Copied link to clipboard");
+    }
+
+    async function handleOpenFocusRead(): Promise<void> {
+        if (saveTimer) {
+            clearTimeout(saveTimer);
+            saveTimer = null;
+        }
+        await persistBody();
+        plugin.focusReaderManager.openFile(file, leaf);
+    }
+
+    async function handleImportArticle(): Promise<void> {
+        if (saveTimer) {
+            clearTimeout(saveTimer);
+            saveTimer = null;
+        }
+        await persistBody();
+        plugin.openImportArticle({
+            parentFile: file,
+            defaultPlacement: "subpage",
+            openTargetInWorkspace: false,
+            onImported: () => {
+                reloadNonce += 1;
+                refreshMeta();
+            },
+        });
     }
 
     let overlayEl = $state<HTMLElement | null>(null);
@@ -346,6 +393,39 @@
             </div>
 
             <div class="n-peek-topbar-right">
+                {#if tetherEnabled}
+                    {#if isTether}
+                        <button
+                            type="button"
+                            class="n-tether-badge"
+                            title="Open in focus read"
+                            onclick={() => void handleOpenFocusRead()}
+                        >
+                            <span class="n-ico-xs" use:lucide={"scan-text"}
+                            ></span>
+                            <span>Tether</span>
+                        </button>
+                    {/if}
+
+                    <button
+                        type="button"
+                        class="pustakam-btn n-peek-icon-btn"
+                        title="Focus read"
+                        onclick={() => void handleOpenFocusRead()}
+                    >
+                        <span class="n-ico-sm" use:lucide={"scan-text"}></span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="pustakam-btn n-peek-icon-btn"
+                        title="Import article"
+                        onclick={() => void handleImportArticle()}
+                    >
+                        <span class="n-ico-sm" use:lucide={"file-down"}></span>
+                    </button>
+                {/if}
+
                 <button
                     type="button"
                     class="pustakam-btn n-peek-icon-btn"
@@ -456,6 +536,7 @@
 
         <div class="n-peek-scroll pustakam-scroll">
             <PageHeader
+                bind:this={pageHeaderRef}
                 {plugin}
                 {file}
                 compact={true}
@@ -615,6 +696,25 @@
         height: 28px;
         padding: 0;
         justify-content: center;
+    }
+
+    .n-tether-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 8px;
+        margin-right: 4px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--n-pill-green-fg);
+        background-color: var(--n-pill-green-bg);
+        cursor: pointer;
+    }
+
+    .n-tether-badge:hover {
+        filter: brightness(0.95);
     }
 
     .n-peek-icon-btn.is-starred {

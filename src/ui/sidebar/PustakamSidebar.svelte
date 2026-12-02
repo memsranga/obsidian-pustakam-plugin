@@ -34,6 +34,7 @@
     let recentsOpen = $state(true);
     let pagesOpen = $state(true);
     let isRootDragOver = $state(false);
+    let tetherEnabled = $state(false);
 
     let favoriteNodes = $derived(collectFavoriteNodes(tree));
     let displayedTree = $derived(tree);
@@ -72,6 +73,7 @@
         recentItems = buildRecentItems();
         activePath = plugin.app.workspace.getActiveFile()?.path ?? null;
         expandedSet = new Set(plugin.settings.expandedPaths);
+        tetherEnabled = plugin.settings.enableTether;
     }
 
     $effect(() => {
@@ -232,6 +234,21 @@
             <span class="n-icon-sm n-nav-ico" use:lucide={"table-2"}></span>
             <span class="n-nav-label">New database</span>
         </button>
+        {#if tetherEnabled}
+            <button
+                type="button"
+                class="n-nav-item"
+                onclick={() =>
+                    plugin.openImportArticle({
+                        parentFile: null,
+                        defaultPlacement: "root",
+                    })}
+            >
+                <span class="n-icon-sm n-nav-ico" use:lucide={"file-down"}
+                ></span>
+                <span class="n-nav-label">Import article</span>
+            </button>
+        {/if}
     </div>
 
     <div

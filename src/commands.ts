@@ -168,6 +168,37 @@ export function registerPustakamCommands(plugin: PustakamPlugin): void {
             return true;
         },
     });
+
+    plugin.addCommand({
+        id: "open-focus-read",
+        name: "Open focus read for active page",
+        checkCallback: (checking) => {
+            if (!plugin.settings.enableTether) return false;
+            const file = plugin.app.workspace.getActiveFile();
+            if (!(file instanceof TFile) || file.extension !== "md") {
+                return false;
+            }
+            if (!checking) {
+                plugin.focusReaderManager.openFile(
+                    file,
+                    plugin.app.workspace.getMostRecentLeaf()
+                );
+            }
+            return true;
+        },
+    });
+
+    plugin.addCommand({
+        id: "import-article",
+        name: "Import article from URL",
+        checkCallback: (checking) => {
+            if (!plugin.settings.enableTether) return false;
+            if (!checking) {
+                plugin.openImportArticle();
+            }
+            return true;
+        },
+    });
 }
 
 async function mutatePageMeta(

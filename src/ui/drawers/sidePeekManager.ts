@@ -9,7 +9,10 @@ interface LeafPeekEntry {
     leaf: WorkspaceLeaf;
     containerEl: HTMLElement;
     hostEl: HTMLElement;
-    instance: Record<string, unknown>;
+    instance: {
+        refreshSettings?: () => void;
+        refreshFile?: (nextFile?: TFile) => void;
+    };
     file: TFile;
     mode: PeekMode;
 }
@@ -123,7 +126,10 @@ export class SidePeekManager {
                     this.closeForLeaf(leaf);
                 },
             },
-        }) as Record<string, unknown>;
+        }) as unknown as {
+            refreshSettings?: () => void;
+            refreshFile?: (nextFile?: TFile) => void;
+        };
 
         this.entries.set(leaf, {
             leaf,
@@ -157,8 +163,22 @@ export class SidePeekManager {
         }
     }
 
+    refreshForFile(file: TFile, oldPath?: string): void {
+        for (const entry of this.entries.values()) {
+            if (
+                entry.file === file ||
+                entry.file.path === file.path ||
+                (oldPath && entry.file.path === oldPath)
+            ) {
+                entry.file = file;
+                entry.instance.refreshFile?.(file);
+            }
+        }
+    }
+
     syncSettings(): void {
         for (const entry of this.entries.values()) {
+            entry.instance.refreshSettings?.();
             if (entry.mode !== "side") continue;
             const panel = entry.hostEl.querySelector<HTMLElement>(
                 ".n-peek-panel.is-side"

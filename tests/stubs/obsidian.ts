@@ -43,3 +43,11 @@ export class TFolder extends TAbstractFile {
 }
 
 export function setIcon(_el: HTMLElement, _iconId: string): void {}
+
+export async function requestUrl(): Promise<{
+    status: number;
+    headers: Record<string, string>;
+    arrayBuffer: ArrayBuffer;
+}> {
+    return { status: 200, headers: {}, arrayBuffer: new ArrayBuffer(0) };
+}

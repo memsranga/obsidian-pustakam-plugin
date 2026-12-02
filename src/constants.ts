@@ -36,6 +36,7 @@ export const DEFAULT_SETTINGS: PustakamSettings = {
     showSubpageList: false,
     enableSlashCommands: true,
     interceptBaseFiles: true,
+    enableTether: false,
     defaultPeekMode: "side",
     sidePeekWidthPx: 640,
     favorites: [],
@@ -53,7 +54,10 @@ export const FRONTMATTER_KEYS = {
     fullWidth: "pustakam-full-width",
     locked: "pustakam-locked",
     showProperties: "pustakam-show-properties",
+    tether: "tether",
 } as const;
+
+export const TETHER_DEFAULT_ICON = "lucide:scan-text";
 
 export const SYSTEM_FRONTMATTER_KEYS = new Set<string>([
     FRONTMATTER_KEYS.icon,
@@ -64,6 +68,7 @@ export const SYSTEM_FRONTMATTER_KEYS = new Set<string>([
     FRONTMATTER_KEYS.fullWidth,
     FRONTMATTER_KEYS.locked,
     FRONTMATTER_KEYS.showProperties,
+    FRONTMATTER_KEYS.tether,
     "base",
     "cssclasses",
     "cssclass",

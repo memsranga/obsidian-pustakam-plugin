@@ -19,7 +19,10 @@ import type { PustakamSettings } from "src/types";
 import { PustakamDatabaseView } from "src/ui/database/databaseView";
 import { InlineDatabaseChild } from "src/ui/database/inlineDatabaseChild";
 import { SidePeekManager } from "src/ui/drawers/sidePeekManager";
+import type { ImportPlacement } from "src/ingest/importService";
+import { ImportArticleModal } from "src/ui/modals/ImportArticleModal";
 import { QuickFindModal } from "src/ui/modals/QuickFindModal";
+import { FocusReaderManager } from "src/ui/reader/FocusReaderManager";
 import { PustakamSidebarView } from "src/ui/sidebar/sidebarView";
 
 export default class PustakamPlugin extends Plugin {
@@ -28,6 +31,7 @@ export default class PustakamPlugin extends Plugin {
     databaseService!: DatabaseService;
     pageEnhancer!: PageEnhancer;
     sidePeekManager!: SidePeekManager;
+    focusReaderManager!: FocusReaderManager;
 
     private sidebarRefreshTimer: number | null = null;
     private convertingLeaves = new WeakSet<WorkspaceLeaf>();
@@ -43,6 +47,7 @@ export default class PustakamPlugin extends Plugin {
         this.databaseService = new DatabaseService(this.app);
         this.pageEnhancer = new PageEnhancer(this);
         this.sidePeekManager = new SidePeekManager(this);
+        this.focusReaderManager = new FocusReaderManager(this);
 
         this.applyThemeSettings();
 
@@ -171,6 +176,7 @@ export default class PustakamPlugin extends Plugin {
                 this.reloadOpenDatabases();
                 if (file instanceof TFile) {
                     this.pageEnhancer.enhanceFileLeaves(file);
+                    this.sidePeekManager.refreshForFile(file, oldPath);
                 }
             })
         );
@@ -178,6 +184,7 @@ export default class PustakamPlugin extends Plugin {
         this.registerEvent(
             this.app.metadataCache.on("changed", (file) => {
                 this.pageEnhancer.enhanceFileLeaves(file);
+                this.sidePeekManager.refreshForFile(file);
                 this.reloadOpenDatabases();
                 this.scheduleSidebarRefresh();
             })
@@ -191,6 +198,7 @@ export default class PustakamPlugin extends Plugin {
 
         this.registerEvent(
             this.app.workspace.on("window-close", (_win, domWin) => {
+                this.focusReaderManager.closeForDocument(domWin.document);
                 this.themedDocuments.delete(domWin.document);
             })
         );
@@ -209,6 +217,7 @@ export default class PustakamPlugin extends Plugin {
             window.clearTimeout(this.sidebarRefreshTimer);
             this.sidebarRefreshTimer = null;
         }
+        this.focusReaderManager.close();
         this.sidePeekManager.close();
         this.pageEnhancer.cleanupAll();
         for (const doc of this.themedDocuments) {
@@ -308,6 +317,35 @@ export default class PustakamPlugin extends Plugin {
         new QuickFindModal(this).open();
     }
 
+    openImportArticle(options?: {
+        parentFile?: TFile | null;
+        defaultPlacement?: ImportPlacement;
+        openTargetInWorkspace?: boolean;
+        onImported?: (result: {
+            file: TFile;
+            placement: ImportPlacement;
+        }) => void;
+    }): void {
+        if (!this.settings.enableTether) return;
+        const active = this.app.workspace.getActiveFile();
+        const fallbackParent =
+            active instanceof TFile && active.extension === "md"
+                ? active
+                : null;
+        const parentFile =
+            options?.parentFile !== undefined
+                ? options.parentFile
+                : fallbackParent;
+        const defaultPlacement =
+            options?.defaultPlacement ?? (parentFile ? "subpage" : "root");
+        new ImportArticleModal(this, {
+            parentFile,
+            defaultPlacement,
+            openTargetInWorkspace: options?.openTargetInWorkspace ?? true,
+            ...(options?.onImported && { onImported: options.onImported }),
+        }).open();
+    }
+
     async openPath(filePath: string, newTab = false): Promise<void> {
         const target = this.app.vault.getAbstractFileByPath(filePath);
         if (!(target instanceof TFile)) return;
@@ -392,6 +430,9 @@ export default class PustakamPlugin extends Plugin {
     }
 
     refreshAllViews(): void {
+        if (!this.settings.enableTether) {
+            this.focusReaderManager.close();
+        }
         this.interceptOpenBaseLeaves();
         this.pageEnhancer.enhanceAllLeaves();
         this.refreshSidebar();

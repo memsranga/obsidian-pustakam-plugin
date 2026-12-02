@@ -14,6 +14,7 @@
         fullWidth?: boolean;
         showProperties?: boolean;
         locked?: boolean;
+        isTether?: boolean;
         wordCount?: number;
         lastEditedText?: string;
         onNavigateBack: () => void;
@@ -22,6 +23,8 @@
         onToggleFavorite: () => void;
         onCopyLink?: () => void;
         onToggleMode?: () => void;
+        onOpenFocusRead?: () => void;
+        onImportArticle?: () => void;
         onOpenSidePeek?: () => void;
         onFontChange?: (font: PageFont) => void;
         onToggleSmallText?: () => void;
@@ -43,6 +46,7 @@
         fullWidth = false,
         showProperties = true,
         locked = false,
+        isTether = false,
         wordCount = 0,
         lastEditedText = "",
         onNavigateBack,
@@ -51,6 +55,8 @@
         onToggleFavorite,
         onCopyLink,
         onToggleMode,
+        onOpenFocusRead,
+        onImportArticle,
         onOpenSidePeek,
         onFontChange,
         onToggleSmallText,
@@ -123,6 +129,18 @@
             <span class="n-edited-meta">Edited {lastEditedText}</span>
         {/if}
 
+        {#if isTether && onOpenFocusRead}
+            <button
+                type="button"
+                class="n-tether-badge"
+                title="Open in focus read"
+                onclick={onOpenFocusRead}
+            >
+                <span class="n-icon-xs" use:lucide={"scan-text"}></span>
+                <span>Tether</span>
+            </button>
+        {/if}
+
         {#if locked}
             <span class="n-locked-badge" title="Page is locked">
                 <span class="n-icon-xs" use:lucide={"lock"}></span>
@@ -143,6 +161,28 @@
                     class="n-icon-sm"
                     use:lucide={isReadingMode ? "pencil" : "book-open"}
                 ></span>
+            </button>
+        {/if}
+
+        {#if isMarkdownPage && onOpenFocusRead}
+            <button
+                type="button"
+                class="n-topbar-icon-btn"
+                title="Focus read"
+                onclick={onOpenFocusRead}
+            >
+                <span class="n-icon-sm" use:lucide={"scan-text"}></span>
+            </button>
+        {/if}
+
+        {#if isMarkdownPage && onImportArticle}
+            <button
+                type="button"
+                class="n-topbar-icon-btn"
+                title="Import article"
+                onclick={onImportArticle}
+            >
+                <span class="n-icon-sm" use:lucide={"file-down"}></span>
             </button>
         {/if}
 
@@ -399,6 +439,28 @@
         margin-right: 6px;
         white-space: nowrap;
         user-select: none;
+    }
+
+    .n-tether-badge {
+        appearance: none;
+        border: none;
+        box-shadow: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 8px;
+        margin-right: 4px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--n-pill-green-fg);
+        background-color: var(--n-pill-green-bg);
+        cursor: pointer;
+    }
+
+    .n-tether-badge:hover {
+        filter: brightness(0.95);
     }
 
     .n-locked-badge {
