@@ -34,6 +34,11 @@ import type { ImportPlacement } from "src/ingest/importService";
 import { ImportArticleModal } from "src/ui/modals/ImportArticleModal";
 import { QuickFindModal } from "src/ui/modals/QuickFindModal";
 import { FocusReaderManager } from "src/ui/reader/FocusReaderManager";
+import {
+    isSidebarLeaf,
+    partitionSidebarLeaves,
+    type SidebarLeafCandidate,
+} from "src/ui/sidebar/sidebarLeaves";
 import { PustakamSidebarView } from "src/ui/sidebar/sidebarView";
 import { PluginReactiveState } from "src/ui/state/pluginState";
 
@@ -48,6 +53,10 @@ export default class PustakamPlugin extends Plugin {
     focusReaderManager!: FocusReaderManager;
 
     private sidebarRefreshTimer: number | null = null;
+    private startupSidebarRaf: number | null = null;
+    private sidebarActivationPromise: Promise<void> | null = null;
+    private deduplicatingSidebar = false;
+    private unloaded = false;
     private convertingLeaves = new WeakSet<WorkspaceLeaf>();
     private themedDocuments = new Set<Document>();
     private undoKeyListeners = new Map<
@@ -56,6 +65,7 @@ export default class PustakamPlugin extends Plugin {
     >();
 
     async onload(): Promise<void> {
+        this.unloaded = false;
         await this.loadSettings();
 
         this.folderNoteService = new FolderNoteService(
@@ -166,6 +176,7 @@ export default class PustakamPlugin extends Plugin {
 
         this.registerEvent(
             this.app.workspace.on("layout-change", () => {
+                this.deduplicateSidebarLeaves();
                 this.sidePeekManager.pruneClosedLeaves();
                 this.interceptOpenBaseLeaves();
                 this.pageEnhancer.enhanceAllLeaves();
@@ -236,15 +247,26 @@ export default class PustakamPlugin extends Plugin {
         );
 
         this.app.workspace.onLayoutReady(() => {
+            if (this.unloaded) return;
             this.interceptOpenBaseLeaves();
             this.pageEnhancer.enhanceAllLeaves();
+            this.deduplicateSidebarLeaves();
             if (this.settings.showSidebarOnStartup) {
-                void this.activateSidebarView();
+                this.startupSidebarRaf = window.requestAnimationFrame(() => {
+                    this.startupSidebarRaf = null;
+                    if (this.unloaded) return;
+                    void this.activateSidebarView();
+                });
             }
         });
     }
 
     onunload(): void {
+        this.unloaded = true;
+        if (this.startupSidebarRaf !== null) {
+            window.cancelAnimationFrame(this.startupSidebarRaf);
+            this.startupSidebarRaf = null;
+        }
         if (this.sidebarRefreshTimer !== null) {
             window.clearTimeout(this.sidebarRefreshTimer);
             this.sidebarRefreshTimer = null;
@@ -471,21 +493,86 @@ export default class PustakamPlugin extends Plugin {
         }
     }
 
-    async activateSidebarView(): Promise<void> {
-        const existing = this.app.workspace.getLeavesOfType(
-            SIDEBAR_VIEW_CONFIG.type
-        );
-        if (existing.length > 0 && existing[0]) {
-            await this.app.workspace.revealLeaf(existing[0]);
-            return;
+    deduplicateSidebarLeaves(): WorkspaceLeaf | null {
+        if (this.deduplicatingSidebar) {
+            return (
+                this.app.workspace.getLeavesOfType(
+                    SIDEBAR_VIEW_CONFIG.type
+                )[0] ?? null
+            );
         }
-        const leaf = this.app.workspace.getLeftLeaf(false);
-        if (!leaf) return;
-        await leaf.setViewState({
-            type: SIDEBAR_VIEW_CONFIG.type,
-            active: true,
+        const seen = new Set<WorkspaceLeaf>(
+            this.app.workspace.getLeavesOfType(SIDEBAR_VIEW_CONFIG.type)
+        );
+        this.app.workspace.iterateAllLeaves((leaf) => {
+            if (isSidebarLeaf(leaf)) {
+                seen.add(leaf);
+            }
         });
-        await this.app.workspace.revealLeaf(leaf);
+        if (seen.size === 0) return null;
+
+        const leftSplit = this.app.workspace.leftSplit;
+        const candidates: SidebarLeafCandidate[] = [...seen].map((leaf) => ({
+            leaf,
+            isInLeftSplit: leaf.getRoot() === leftSplit,
+            isDeferred: Boolean(leaf.isDeferred),
+            isLiveInstance: leaf.view instanceof PustakamSidebarView,
+        }));
+
+        const { keep, duplicates } = partitionSidebarLeaves(candidates);
+        if (duplicates.length > 0) {
+            this.deduplicatingSidebar = true;
+            try {
+                for (const dup of duplicates) {
+                    dup.detach();
+                }
+            } finally {
+                this.deduplicatingSidebar = false;
+            }
+        }
+        return keep;
+    }
+
+    async activateSidebarView(): Promise<void> {
+        if (this.sidebarActivationPromise) {
+            return this.sidebarActivationPromise;
+        }
+        const task = (async () => {
+            if (this.unloaded) return;
+            const existing = this.deduplicateSidebarLeaves();
+            if (existing) {
+                if (existing.isDeferred) {
+                    await existing.loadIfDeferred();
+                }
+                if (this.unloaded) return;
+                if (!(existing.view instanceof PustakamSidebarView)) {
+                    await existing.setViewState({
+                        type: SIDEBAR_VIEW_CONFIG.type,
+                        active: true,
+                    });
+                }
+                if (this.unloaded) return;
+                await this.app.workspace.revealLeaf(existing);
+                return;
+            }
+            const leaf = this.app.workspace.getLeftLeaf(false);
+            if (!leaf || this.unloaded) return;
+            await leaf.setViewState({
+                type: SIDEBAR_VIEW_CONFIG.type,
+                active: true,
+            });
+            if (this.unloaded) return;
+            const kept = this.deduplicateSidebarLeaves() ?? leaf;
+            await this.app.workspace.revealLeaf(kept);
+        })();
+        this.sidebarActivationPromise = task;
+        try {
+            await task;
+        } finally {
+            if (this.sidebarActivationPromise === task) {
+                this.sidebarActivationPromise = null;
+            }
+        }
     }
 
     openQuickFind(): void {
