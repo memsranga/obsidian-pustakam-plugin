@@ -292,11 +292,21 @@ export function parseBaseContent(
             const optionColors = parseOptionColors(
                 meta.optionColors ?? cfg.optionColors
             );
+            const rawOrder = meta.optionOrder ?? cfg.optionOrder;
+            const optionOrder = Array.isArray(rawOrder)
+                ? rawOrder.filter(
+                      (item): item is string =>
+                          typeof item === "string" && item.trim().length > 0
+                  )
+                : undefined;
             properties[key] = {
                 key,
                 displayName,
                 type,
                 optionColors,
+                ...(optionOrder && optionOrder.length > 0
+                    ? { optionOrder }
+                    : {}),
             };
         }
     }
@@ -434,6 +444,9 @@ export function serializeBaseContent(parsed: ParsedBaseFile): string {
         }
         if (Object.keys(prop.optionColors).length > 0) {
             meta.optionColors = prop.optionColors;
+        }
+        if (prop.optionOrder && prop.optionOrder.length > 0) {
+            meta.optionOrder = prop.optionOrder;
         }
         if (Object.keys(meta).length > 0) {
             propMeta[key] = meta;

@@ -1,4 +1,4 @@
-import { Plugin, TFile, type WorkspaceLeaf } from "obsidian";
+import { Notice, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
 import { registerPustakamCommands } from "src/commands";
 import {
     DATABASE_VIEW_CONFIG,
@@ -9,13 +9,24 @@ import { DatabaseService } from "src/database/databaseService";
 import { createEmptyLinePlaceholderExtension } from "src/editor/emptyLinePlaceholder";
 import { PustakamSlashSuggest } from "src/editor/slashSuggest";
 import { FolderNoteService } from "src/nesting/folderNoteService";
+import {
+    applyFrontmatterChanges,
+    diffFrontmatter,
+    FrontmatterHistory,
+    snapshotFrontmatter,
+    type FrontmatterKeyChange,
+} from "src/page/frontmatterHistory";
 import { PageEnhancer } from "src/page/pageEnhancer";
 import { PustakamSettingTab } from "src/setting/settings";
 import {
     getAllThemeBodyClasses,
     getThemeDescriptor,
 } from "src/themes/themeRegistry";
-import type { PustakamSettings } from "src/types";
+import type {
+    DatabasePropertyType,
+    PillColorName,
+    PustakamSettings,
+} from "src/types";
 import { PustakamDatabaseView } from "src/ui/database/databaseView";
 import { InlineDatabaseChild } from "src/ui/database/inlineDatabaseChild";
 import { SidePeekManager } from "src/ui/drawers/sidePeekManager";
@@ -24,9 +35,12 @@ import { ImportArticleModal } from "src/ui/modals/ImportArticleModal";
 import { QuickFindModal } from "src/ui/modals/QuickFindModal";
 import { FocusReaderManager } from "src/ui/reader/FocusReaderManager";
 import { PustakamSidebarView } from "src/ui/sidebar/sidebarView";
+import { PluginReactiveState } from "src/ui/state/pluginState";
 
 export default class PustakamPlugin extends Plugin {
     settings: PustakamSettings = { ...DEFAULT_SETTINGS };
+    uiState = new PluginReactiveState();
+    frontmatterHistory = new FrontmatterHistory();
     folderNoteService!: FolderNoteService;
     databaseService!: DatabaseService;
     pageEnhancer!: PageEnhancer;
@@ -36,6 +50,10 @@ export default class PustakamPlugin extends Plugin {
     private sidebarRefreshTimer: number | null = null;
     private convertingLeaves = new WeakSet<WorkspaceLeaf>();
     private themedDocuments = new Set<Document>();
+    private undoKeyListeners = new Map<
+        Document,
+        (event: KeyboardEvent) => void
+    >();
 
     async onload(): Promise<void> {
         await this.loadSettings();
@@ -163,7 +181,9 @@ export default class PustakamPlugin extends Plugin {
         );
 
         this.registerEvent(
-            this.app.vault.on("delete", () => {
+            this.app.vault.on("delete", (file) => {
+                this.frontmatterHistory.clearPath(file.path);
+                this.uiState.clearFile(file.path);
                 this.scheduleSidebarRefresh();
                 this.reloadOpenDatabases();
             })
@@ -172,6 +192,8 @@ export default class PustakamPlugin extends Plugin {
         this.registerEvent(
             this.app.vault.on("rename", (file, oldPath) => {
                 void this.migrateTrackedPath(oldPath, file.path);
+                this.frontmatterHistory.migratePath(oldPath, file.path);
+                this.uiState.migrateFilePath(oldPath, file.path);
                 this.scheduleSidebarRefresh();
                 this.reloadOpenDatabases();
                 if (file instanceof TFile) {
@@ -182,7 +204,16 @@ export default class PustakamPlugin extends Plugin {
         );
 
         this.registerEvent(
+            this.app.workspace.on("editor-change", (_editor, info) => {
+                if (info.file) {
+                    this.frontmatterHistory.recordBodyEdit(info.file.path);
+                }
+            })
+        );
+
+        this.registerEvent(
             this.app.metadataCache.on("changed", (file) => {
+                this.uiState.notifyFile(file.path);
                 this.pageEnhancer.enhanceFileLeaves(file);
                 this.sidePeekManager.refreshForFile(file);
                 this.reloadOpenDatabases();
@@ -199,6 +230,7 @@ export default class PustakamPlugin extends Plugin {
         this.registerEvent(
             this.app.workspace.on("window-close", (_win, domWin) => {
                 this.focusReaderManager.closeForDocument(domWin.document);
+                this.detachUndoListener(domWin.document);
                 this.themedDocuments.delete(domWin.document);
             })
         );
@@ -221,6 +253,7 @@ export default class PustakamPlugin extends Plugin {
         this.sidePeekManager.close();
         this.pageEnhancer.cleanupAll();
         for (const doc of this.themedDocuments) {
+            this.detachUndoListener(doc);
             doc.body?.removeClass(
                 "pustakam-theme",
                 "pustakam-hide-ribbon",
@@ -230,6 +263,9 @@ export default class PustakamPlugin extends Plugin {
             );
             doc.documentElement?.style.removeProperty("--pustakam-page-width");
         }
+        for (const doc of [...this.undoKeyListeners.keys()]) {
+            this.detachUndoListener(doc);
+        }
         this.themedDocuments.clear();
     }
 
@@ -237,16 +273,150 @@ export default class PustakamPlugin extends Plugin {
         const saved =
             (await this.loadData()) as Partial<PustakamSettings> | null;
         this.settings = Object.assign({}, DEFAULT_SETTINGS, saved ?? {});
+        this.uiState.settings.notify();
+        this.uiState.favorites.notify();
     }
 
-    async saveSettings(): Promise<void> {
+    async saveSettings(notifyUi = true): Promise<void> {
         await this.saveData(this.settings);
+        if (notifyUi) {
+            this.uiState.settings.notify();
+        }
     }
 
     registerThemedDocument(doc: Document | null | undefined): void {
         if (!doc) return;
         this.themedDocuments.add(doc);
+        this.attachUndoListener(doc);
         this.applyThemeToDocument(doc);
+    }
+
+    private attachUndoListener(doc: Document): void {
+        if (this.undoKeyListeners.has(doc)) return;
+        const handler = (event: KeyboardEvent) => {
+            this.handleUndoKeydown(event);
+        };
+        doc.addEventListener("keydown", handler, true);
+        this.undoKeyListeners.set(doc, handler);
+    }
+
+    private detachUndoListener(doc: Document): void {
+        const handler = this.undoKeyListeners.get(doc);
+        if (!handler) return;
+        doc.removeEventListener("keydown", handler, true);
+        this.undoKeyListeners.delete(doc);
+    }
+
+    private handleUndoKeydown(event: KeyboardEvent): void {
+        const mod = event.metaKey || event.ctrlKey;
+        if (!mod || event.altKey) return;
+        const key = event.key.toLowerCase();
+        const isUndo = key === "z" && !event.shiftKey;
+        const isRedo =
+            (key === "z" && event.shiftKey) ||
+            (event.ctrlKey && !event.metaKey && key === "y");
+        if (!isUndo && !isRedo) return;
+
+        const target = event.target as Node | null;
+        const focusInEditorBody =
+            target !== null &&
+            target.instanceOf(Element) &&
+            Boolean(target.closest(".cm-content"));
+
+        if (target && target.instanceOf(Element)) {
+            if (target.closest(".modal-container")) {
+                return;
+            }
+        }
+        if (target && target.instanceOf(HTMLElement)) {
+            const tag = target.tagName;
+            if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+                return;
+            }
+            if (target.isContentEditable && !focusInEditorBody) {
+                return;
+            }
+        }
+
+        const activeFile =
+            this.sidePeekManager.getActiveFile(target) ??
+            this.app.workspace.getActiveFile();
+        if (!(activeFile instanceof TFile) || activeFile.extension !== "md") {
+            return;
+        }
+
+        if (
+            isUndo &&
+            this.frontmatterHistory.canUndo(activeFile.path, focusInEditorBody)
+        ) {
+            event.preventDefault();
+            event.stopPropagation();
+            void this.applyFrontmatterUndoRedo(activeFile, "undo");
+        } else if (
+            isRedo &&
+            this.frontmatterHistory.canRedo(activeFile.path, focusInEditorBody)
+        ) {
+            event.preventDefault();
+            event.stopPropagation();
+            void this.applyFrontmatterUndoRedo(activeFile, "redo");
+        }
+    }
+
+    private async applyFrontmatterUndoRedo(
+        file: TFile,
+        direction: "undo" | "redo"
+    ): Promise<void> {
+        const entry =
+            direction === "undo"
+                ? this.frontmatterHistory.popUndo(file.path)
+                : this.frontmatterHistory.popRedo(file.path);
+        if (!entry) return;
+
+        try {
+            await this.app.fileManager.processFrontMatter(
+                file,
+                (fm: Record<string, unknown>) => {
+                    applyFrontmatterChanges(fm, entry.changes, direction);
+                }
+            );
+        } catch {
+            this.frontmatterHistory.restorePopped(file.path, direction, entry);
+            new Notice("Could not update frontmatter.");
+            return;
+        }
+        this.uiState.notifyFile(file.path);
+        this.pageEnhancer.enhanceFileLeaves(file);
+        this.sidePeekManager.refreshForFile(file);
+        this.refreshSidebar();
+        new Notice(
+            direction === "undo"
+                ? `Undid ${entry.label}`
+                : `Redid ${entry.label}`
+        );
+    }
+
+    async mutateFrontmatter(
+        file: TFile,
+        mutator: (fm: Record<string, unknown>) => void,
+        label = "property change"
+    ): Promise<void> {
+        let changes: FrontmatterKeyChange[] = [];
+        await this.app.fileManager.processFrontMatter(
+            file,
+            (fm: Record<string, unknown>) => {
+                const before = snapshotFrontmatter(fm);
+                mutator(fm);
+                const after = snapshotFrontmatter(fm);
+                changes = diffFrontmatter(before, after);
+            }
+        );
+        if (changes.length > 0) {
+            this.frontmatterHistory.push(file.path, changes, label);
+        }
+        this.uiState.notifyFile(file.path);
+        this.pageEnhancer.enhanceFileLeaves(file);
+        this.sidePeekManager.refreshForFile(file);
+        this.refreshSidebar();
     }
 
     private applyThemeToDocument(doc: Document): void {
@@ -285,10 +455,15 @@ export default class PustakamPlugin extends Plugin {
 
     applyThemeSettings(): void {
         const rootDoc = this.app.workspace.containerEl.ownerDocument;
-        if (rootDoc) this.themedDocuments.add(rootDoc);
+        if (rootDoc) {
+            this.themedDocuments.add(rootDoc);
+            this.attachUndoListener(rootDoc);
+        }
         this.themedDocuments.add(activeDocument);
+        this.attachUndoListener(activeDocument);
         for (const doc of [...this.themedDocuments]) {
             if (!doc.defaultView || doc.defaultView.closed) {
+                this.detachUndoListener(doc);
                 this.themedDocuments.delete(doc);
                 continue;
             }
@@ -367,7 +542,116 @@ export default class PustakamPlugin extends Plugin {
         await leaf.openFile(target, { active: true });
     }
 
+    async setPropertyOptionColor(
+        propertyKey: string,
+        option: string,
+        color: PillColorName
+    ): Promise<void> {
+        const current = this.settings.propertyOptionColors ?? {};
+        this.settings.propertyOptionColors = {
+            ...current,
+            [propertyKey]: {
+                ...(current[propertyKey] ?? {}),
+                [option]: color,
+            },
+        };
+        await this.saveSettings();
+    }
+
+    async renamePropertyOptionColor(
+        propertyKey: string,
+        oldOption: string,
+        newOption: string
+    ): Promise<void> {
+        const current = this.settings.propertyOptionColors ?? {};
+        const map = { ...(current[propertyKey] ?? {}) };
+        if (oldOption in map) {
+            const color = map[oldOption];
+            delete map[oldOption];
+            if (color) map[newOption] = color;
+            this.settings.propertyOptionColors = {
+                ...current,
+                [propertyKey]: map,
+            };
+            await this.saveSettings();
+        }
+    }
+
+    async deletePropertyOptionColor(
+        propertyKey: string,
+        option: string
+    ): Promise<void> {
+        const current = this.settings.propertyOptionColors ?? {};
+        const map = { ...(current[propertyKey] ?? {}) };
+        if (option in map) {
+            delete map[option];
+            this.settings.propertyOptionColors = {
+                ...current,
+                [propertyKey]: map,
+            };
+            await this.saveSettings();
+        }
+    }
+
+    async setPropertyOptionOrder(
+        propertyKey: string,
+        order: string[]
+    ): Promise<void> {
+        const current = this.settings.propertyOptionOrder ?? {};
+        this.settings.propertyOptionOrder = {
+            ...current,
+            [propertyKey]: [...order],
+        };
+        await this.saveSettings();
+    }
+
+    async renamePropertyOptionOrder(
+        propertyKey: string,
+        oldOption: string,
+        newOption: string
+    ): Promise<void> {
+        const current = this.settings.propertyOptionOrder ?? {};
+        const existing = current[propertyKey];
+        if (!existing || !existing.includes(oldOption)) return;
+        const next = Array.from(
+            new Set(existing.map((o) => (o === oldOption ? newOption : o)))
+        );
+        this.settings.propertyOptionOrder = {
+            ...current,
+            [propertyKey]: next,
+        };
+        await this.saveSettings();
+    }
+
+    async deletePropertyOptionOrder(
+        propertyKey: string,
+        option: string
+    ): Promise<void> {
+        const current = this.settings.propertyOptionOrder ?? {};
+        const existing = current[propertyKey];
+        if (!existing || !existing.includes(option)) return;
+        this.settings.propertyOptionOrder = {
+            ...current,
+            [propertyKey]: existing.filter((o) => o !== option),
+        };
+        await this.saveSettings();
+    }
+
+    async setPropertyType(
+        propertyKey: string,
+        type: DatabasePropertyType
+    ): Promise<void> {
+        const current = this.settings.propertyTypes ?? {};
+        if (current[propertyKey] === type) return;
+        this.settings.propertyTypes = {
+            ...current,
+            [propertyKey]: type,
+        };
+        await this.saveSettings();
+    }
+
     isFavorite(path: string): boolean {
+        this.uiState.favorites.track();
         return this.settings.favorites.includes(path);
     }
 
@@ -376,7 +660,8 @@ export default class PustakamPlugin extends Plugin {
         this.settings.favorites = exists
             ? this.settings.favorites.filter((p) => p !== path)
             : [path, ...this.settings.favorites];
-        await this.saveSettings();
+        this.uiState.favorites.notify();
+        await this.saveSettings(false);
         this.refreshSidebar();
         this.pageEnhancer.enhanceAllLeaves();
     }
@@ -396,7 +681,8 @@ export default class PustakamPlugin extends Plugin {
         this.settings.expandedPaths = replaceIn(this.settings.expandedPaths);
         this.settings.recentPaths = replaceIn(this.settings.recentPaths);
         if (changed) {
-            await this.saveSettings();
+            this.uiState.favorites.notify();
+            await this.saveSettings(false);
         }
     }
 
@@ -412,7 +698,7 @@ export default class PustakamPlugin extends Plugin {
             return;
         }
         this.settings.recentPaths = next;
-        await this.saveSettings();
+        await this.saveSettings(false);
     }
 
     refreshSidebar(): void {
@@ -426,6 +712,7 @@ export default class PustakamPlugin extends Plugin {
     }
 
     refreshPageLeaf(file: TFile): void {
+        this.uiState.notifyFile(file.path);
         this.pageEnhancer.enhanceFileLeaves(file);
     }
 
@@ -433,6 +720,9 @@ export default class PustakamPlugin extends Plugin {
         if (!this.settings.enableTether) {
             this.focusReaderManager.close();
         }
+        this.uiState.settings.notify();
+        this.uiState.favorites.notify();
+        this.uiState.notifyAllFiles();
         this.interceptOpenBaseLeaves();
         this.pageEnhancer.enhanceAllLeaves();
         this.refreshSidebar();
@@ -449,7 +739,7 @@ export default class PustakamPlugin extends Plugin {
         }, 120);
     }
 
-    private reloadOpenDatabases(): void {
+    reloadOpenDatabases(): void {
         for (const leaf of this.app.workspace.getLeavesOfType(
             DATABASE_VIEW_CONFIG.type
         )) {

@@ -4,7 +4,9 @@ import {
     formatDateLong,
     formatUrlShort,
     inferPropertyType,
+    inferStandalonePropertyType,
     isStatusPropertyName,
+    orderOptions,
     pickOptionColor,
     resolveColumns,
 } from "src/database/propertyTypes";
@@ -120,5 +122,27 @@ describe("propertyTypes", () => {
             )
         ).toBe("x.com/iambriccardo/status/...6457458038");
         expect(pickOptionColor("Raw", { Raw: "pink" })).toBe("pink");
+    });
+
+    it("infers multi_select and select types for empty Topics, Tags, Type, and Source fields", () => {
+        expect(inferPropertyType("Topics", undefined, undefined, [])).toBe(
+            "multi_select"
+        );
+        expect(inferPropertyType("Tags", undefined, undefined, [])).toBe(
+            "multi_select"
+        );
+        expect(inferStandalonePropertyType("Topics", "")).toBe("multi_select");
+        expect(inferStandalonePropertyType("Tags", null)).toBe("multi_select");
+        expect(inferStandalonePropertyType("Type", "")).toBe("select");
+        expect(inferStandalonePropertyType("Source", "")).toBe("select");
+    });
+
+    it("preserves custom optionOrder ahead of newly discovered options", () => {
+        expect(
+            orderOptions(
+                ["Course", "Article", "Post", "Video", "Tool"],
+                ["Article", "Post", "Video"]
+            )
+        ).toEqual(["Article", "Post", "Video", "Course", "Tool"]);
     });
 });

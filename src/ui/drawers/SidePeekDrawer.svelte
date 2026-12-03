@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Notice, TFile, type WorkspaceLeaf } from "obsidian";
+    import { TFile, type WorkspaceLeaf } from "obsidian";
     import { FRONTMATTER_KEYS } from "src/constants";
     import { splitFrontmatter } from "src/editor/frontmatterSplit";
     import {
@@ -11,7 +11,8 @@
     import type { PageFont, PageMeta, PeekMode } from "src/types";
     import { autoResize } from "src/ui/actions/autoResize";
     import { lucide } from "src/ui/actions/lucideIcon";
-    import { stopClick } from "src/ui/actions/stopClick";
+    import Popover from "src/ui/components/Popover.svelte";
+    import { hasOpenPopover } from "src/ui/components/popoverManager";
     import PageHeader from "src/ui/page/PageHeader.svelte";
     import PageStylePopover from "src/ui/popups/PageStylePopover.svelte";
 
@@ -24,6 +25,7 @@
         isVisible: () => boolean;
         onChangeMode: (mode: PeekMode) => void;
         onResize: (widthPx: number) => void;
+        onResizeCommit?: (widthPx: number) => void;
         onOpenFullPage: (newTab?: boolean) => void;
         onClose: () => void;
     }
@@ -37,6 +39,7 @@
         isVisible,
         onChangeMode,
         onResize,
+        onResizeCommit,
         onOpenFullPage,
         onClose,
     }: Props = $props();
@@ -45,6 +48,7 @@
     let rawFrontmatter = $state("");
     let meta = $state<PageMeta>({});
     let styleMenuOpen = $state(false);
+    let menuBtnEl = $state<HTMLButtonElement | null>(null);
     let liveHostEl = $state<HTMLElement | null>(null);
     let fallbackEditorEl = $state<HTMLTextAreaElement | null>(null);
     let useFallback = $state(false);
@@ -59,18 +63,22 @@
     let dirty = false;
 
     let isFavorite = $derived(plugin.isFavorite(file.path));
-    let activeFont = $derived<PageFont>(
-        meta.font ?? plugin.settings.defaultFont
-    );
-    let activeSmallText = $derived(
-        meta.smallText ?? plugin.settings.defaultSmallText
-    );
-    let activeFullWidth = $derived(
-        meta.fullWidth ?? plugin.settings.defaultFullWidth
-    );
-    let activeShowProperties = $derived(
-        meta.showProperties ?? plugin.settings.showPageProperties
-    );
+    let activeFont = $derived.by<PageFont>(() => {
+        plugin.uiState.settings.track();
+        return meta.font ?? plugin.settings.defaultFont;
+    });
+    let activeSmallText = $derived.by(() => {
+        plugin.uiState.settings.track();
+        return meta.smallText ?? plugin.settings.defaultSmallText;
+    });
+    let activeFullWidth = $derived.by(() => {
+        plugin.uiState.settings.track();
+        return meta.fullWidth ?? plugin.settings.defaultFullWidth;
+    });
+    let activeShowProperties = $derived.by(() => {
+        plugin.uiState.settings.track();
+        return meta.showProperties ?? plugin.settings.showPageProperties;
+    });
     let activeLocked = $derived(Boolean(meta.locked));
     let isTether = $derived(Boolean(meta.tether));
     let wordCount = $derived(
@@ -165,6 +173,7 @@
             split.body,
             (nextVal) => {
                 bodyText = nextVal;
+                plugin.frontmatterHistory.recordBodyEdit(targetFile.path);
                 scheduleSave();
             }
         );
@@ -234,11 +243,6 @@
         plugin.refreshPageLeaf(file);
     }
 
-    async function copyPageLink(): Promise<void> {
-        await navigator.clipboard.writeText(`[[${file.basename}]]`);
-        new Notice("Copied link to clipboard");
-    }
-
     async function handleOpenFocusRead(): Promise<void> {
         if (saveTimer) {
             clearTimeout(saveTimer);
@@ -274,6 +278,7 @@
         const startX = event.clientX;
         const startWidth = widthPx;
         const hostWidth = overlayEl?.clientWidth || window.innerWidth;
+        let latestWidth = startWidth;
 
         const onMove = (e: MouseEvent) => {
             const delta = startX - e.clientX;
@@ -281,6 +286,7 @@
                 Math.max(400, startWidth + delta),
                 Math.max(420, Math.floor(hostWidth * 0.9))
             );
+            latestWidth = next;
             onResize(next);
         };
 
@@ -288,6 +294,7 @@
             isResizing = false;
             window.removeEventListener("mousemove", onMove);
             window.removeEventListener("mouseup", onUp);
+            onResizeCommit?.(latestWidth);
         };
 
         window.addEventListener("mousemove", onMove);
@@ -297,6 +304,7 @@
     function handleKeydown(event: KeyboardEvent): void {
         if (!isVisible()) return;
         if (event.key === "Escape") {
+            if (hasOpenPopover()) return;
             const slashOpen = Boolean(
                 document.querySelector(".suggestion-container")
             );
@@ -311,10 +319,7 @@
     }
 </script>
 
-<svelte:window
-    onkeydown={handleKeydown}
-    onclick={() => (styleMenuOpen = false)}
-/>
+<svelte:window onkeydown={handleKeydown} />
 
 <div
     bind:this={overlayEl}
@@ -429,15 +434,6 @@
                 <button
                     type="button"
                     class="pustakam-btn n-peek-icon-btn"
-                    title="Copy page link"
-                    onclick={() => void copyPageLink()}
-                >
-                    <span class="n-ico-sm" use:lucide={"link"}></span>
-                </button>
-
-                <button
-                    type="button"
-                    class="pustakam-btn n-peek-icon-btn"
                     class:is-starred={isFavorite}
                     title={isFavorite
                         ? "Remove from Favorites"
@@ -447,8 +443,9 @@
                     <span class="n-ico-sm" use:lucide={"star"}></span>
                 </button>
 
-                <div class="n-peek-menu-anchor" use:stopClick>
+                <div class="n-peek-menu-anchor">
                     <button
+                        bind:this={menuBtnEl}
                         type="button"
                         class="pustakam-btn n-peek-icon-btn"
                         class:is-active={styleMenuOpen}
@@ -459,77 +456,82 @@
                         ></span>
                     </button>
 
-                    {#if styleMenuOpen}
-                        <div class="n-peek-pop-pos">
-                            <PageStylePopover
-                                font={activeFont}
-                                smallText={activeSmallText}
-                                fullWidth={activeFullWidth}
-                                showProperties={activeShowProperties}
-                                locked={activeLocked}
-                                {wordCount}
-                                {lastEditedText}
-                                onFontChange={(f: PageFont) =>
-                                    void updatePageSetting(
-                                        FRONTMATTER_KEYS.font,
-                                        f
-                                    )}
-                                onToggleSmallText={() =>
-                                    void updatePageSetting(
-                                        FRONTMATTER_KEYS.smallText,
-                                        !activeSmallText
-                                    )}
-                                onToggleFullWidth={() =>
-                                    void updatePageSetting(
-                                        FRONTMATTER_KEYS.fullWidth,
-                                        !activeFullWidth
-                                    )}
-                                onToggleShowProperties={() =>
-                                    void updatePageSetting(
-                                        FRONTMATTER_KEYS.showProperties,
-                                        !activeShowProperties
-                                    )}
-                                onToggleLocked={() =>
-                                    void updatePageSetting(
-                                        FRONTMATTER_KEYS.locked,
-                                        !activeLocked
-                                    )}
-                                onAddSubpage={() => {
-                                    void plugin.folderNoteService
-                                        .createSubpage(file, "Untitled")
-                                        .then(async ({ child }) => {
-                                            plugin.refreshSidebar();
-                                            await plugin.sidePeekManager.openFile(
-                                                child,
-                                                mode,
-                                                leaf
-                                            );
-                                        });
-                                }}
-                                onDuplicate={() => {
-                                    void plugin.folderNoteService
-                                        .duplicateFile(file)
-                                        .then(async (copy) => {
-                                            plugin.refreshSidebar();
-                                            await plugin.sidePeekManager.openFile(
-                                                copy,
-                                                mode,
-                                                leaf
-                                            );
-                                        });
-                                }}
-                                onDelete={() => {
-                                    void plugin.app.fileManager
-                                        .trashFile(file)
-                                        .then(() => {
-                                            plugin.refreshSidebar();
-                                            onClose();
-                                        });
-                                }}
-                                onClose={() => (styleMenuOpen = false)}
-                            />
-                        </div>
-                    {/if}
+                    <Popover
+                        open={styleMenuOpen}
+                        anchor={menuBtnEl}
+                        align="end"
+                        role="menu"
+                        ariaLabel="Page style and options"
+                        onClose={() => (styleMenuOpen = false)}
+                    >
+                        <PageStylePopover
+                            font={activeFont}
+                            smallText={activeSmallText}
+                            fullWidth={activeFullWidth}
+                            showProperties={activeShowProperties}
+                            locked={activeLocked}
+                            {wordCount}
+                            {lastEditedText}
+                            onFontChange={(f: PageFont) =>
+                                void updatePageSetting(
+                                    FRONTMATTER_KEYS.font,
+                                    f
+                                )}
+                            onToggleSmallText={() =>
+                                void updatePageSetting(
+                                    FRONTMATTER_KEYS.smallText,
+                                    !activeSmallText
+                                )}
+                            onToggleFullWidth={() =>
+                                void updatePageSetting(
+                                    FRONTMATTER_KEYS.fullWidth,
+                                    !activeFullWidth
+                                )}
+                            onToggleShowProperties={() =>
+                                void updatePageSetting(
+                                    FRONTMATTER_KEYS.showProperties,
+                                    !activeShowProperties
+                                )}
+                            onToggleLocked={() =>
+                                void updatePageSetting(
+                                    FRONTMATTER_KEYS.locked,
+                                    !activeLocked
+                                )}
+                            onAddSubpage={() => {
+                                void plugin.folderNoteService
+                                    .createSubpage(file, "Untitled")
+                                    .then(async ({ child }) => {
+                                        plugin.refreshSidebar();
+                                        await plugin.sidePeekManager.openFile(
+                                            child,
+                                            mode,
+                                            leaf
+                                        );
+                                    });
+                            }}
+                            onDuplicate={() => {
+                                void plugin.folderNoteService
+                                    .duplicateFile(file)
+                                    .then(async (copy) => {
+                                        plugin.refreshSidebar();
+                                        await plugin.sidePeekManager.openFile(
+                                            copy,
+                                            mode,
+                                            leaf
+                                        );
+                                    });
+                            }}
+                            onDelete={() => {
+                                void plugin.app.fileManager
+                                    .trashFile(file)
+                                    .then(() => {
+                                        plugin.refreshSidebar();
+                                        onClose();
+                                    });
+                            }}
+                            onClose={() => (styleMenuOpen = false)}
+                        />
+                    </Popover>
                 </div>
             </div>
         </div>
@@ -758,13 +760,6 @@
 
     .n-peek-menu-anchor {
         position: relative;
-    }
-
-    .n-peek-pop-pos {
-        position: absolute;
-        top: calc(100% + 6px);
-        right: 0;
-        z-index: 90;
     }
 
     .n-peek-scroll {

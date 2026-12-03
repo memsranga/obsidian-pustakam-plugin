@@ -1,7 +1,17 @@
 <script lang="ts">
     import { TFile } from "obsidian";
-    import { FRONTMATTER_KEYS, SYSTEM_FRONTMATTER_KEYS } from "src/constants";
-    import { resolveColumns } from "src/database/propertyTypes";
+    import { untrack } from "svelte";
+    import {
+        EDITABLE_PROPERTY_TYPES,
+        FRONTMATTER_KEYS,
+        SYSTEM_FRONTMATTER_KEYS,
+    } from "src/constants";
+    import {
+        inferStandalonePropertyType,
+        orderOptions,
+        pickOptionColor,
+        resolveColumns,
+    } from "src/database/propertyTypes";
     import type PustakamPlugin from "src/main";
     import {
         isCssBackgroundCover,
@@ -13,10 +23,12 @@
         DatabasePropertyType,
         PageIcon,
         PageMeta,
+        PillColorName,
         ResolvedPropertyColumn,
     } from "src/types";
     import { autoResize } from "src/ui/actions/autoResize";
     import { lucide } from "src/ui/actions/lucideIcon";
+    import Popover from "src/ui/components/Popover.svelte";
     import CellEditor from "src/ui/database/CellEditor.svelte";
     import CoverPickerPopover from "src/ui/popups/CoverPickerPopover.svelte";
     import IconPickerPopover from "src/ui/popups/IconPickerPopover.svelte";
@@ -33,6 +45,8 @@
     let meta = $state<PageMeta>({});
     let displayProperties = $state<[string, unknown][]>([]);
     let schemaColumns = $state<Map<string, ResolvedPropertyColumn>>(new Map());
+    let linkedBaseFile = $state<TFile | null>(null);
+    let vaultTypes = $state<Record<string, string>>({});
     let childPages = $state<
         {
             file: TFile;
@@ -45,8 +59,12 @@
     let isEditingTitle = $state(false);
     let iconPickerOpen = $state(false);
     let coverPickerOpen = $state(false);
+    let iconAnchorEl = $state<HTMLElement | null>(null);
+    let coverAnchorEl = $state<HTMLElement | null>(null);
+    let coverAlign = $state<"start" | "end">("start");
     let addingProp = $state(false);
     let newPropKey = $state("");
+    let newPropType = $state<DatabasePropertyType>("text");
     let newPropVal = $state("");
     let newPropKeyEl = $state<HTMLInputElement | null>(null);
     let settingsShowProperties = $state(true);
@@ -56,22 +74,33 @@
         meta.showProperties ?? settingsShowProperties
     );
 
-    let showSubpages = $derived(settingsShowSubpages && childPages.length > 0);
+    let showPropertiesSection = $derived(
+        addingProp ||
+            (showProperties &&
+                (displayProperties.length > 0 || meta.showProperties === true))
+    );
 
-    async function loadDatabaseSchemaFor(
-        baseLink: unknown
-    ): Promise<Map<string, ResolvedPropertyColumn>> {
-        if (typeof baseLink !== "string" || !baseLink.trim()) {
-            return new Map();
+    let showSubpages = $derived(settingsShowSubpages && childPages.length > 0);
+    let schemaLoadSeq = 0;
+
+    async function loadDatabaseSchemaFor(targetFile: TFile): Promise<void> {
+        const seq = ++schemaLoadSeq;
+        const [vTypes, baseFile] = await Promise.all([
+            plugin.databaseService.loadVaultTypes(),
+            plugin.databaseService.findBaseForFile(targetFile),
+        ]);
+        if (seq !== schemaLoadSeq || targetFile.path !== file.path) return;
+        vaultTypes = vTypes;
+        linkedBaseFile = baseFile;
+
+        if (!baseFile) {
+            schemaColumns = new Map();
+            return;
         }
-        const baseFile = plugin.databaseService.resolveBaseFile(
-            baseLink,
-            file.path
-        );
-        if (!baseFile) return new Map();
 
         try {
             const loaded = await plugin.databaseService.loadDatabase(baseFile);
+            if (seq !== schemaLoadSeq || targetFile.path !== file.path) return;
             const firstView = loaded.config.views[0];
             const cols = resolveColumns(
                 loaded.config.properties,
@@ -81,9 +110,11 @@
                 loaded.vaultTypes,
                 loaded.rows
             );
-            return new Map(cols.map((c) => [c.key, c]));
+            schemaColumns = new Map(cols.map((c) => [c.key, c]));
         } catch {
-            return new Map();
+            if (seq === schemaLoadSeq) {
+                schemaColumns = new Map();
+            }
         }
     }
 
@@ -97,7 +128,7 @@
         const fm = (cache?.frontmatter ?? {}) as Record<string, unknown>;
         meta = parsePageMetaFromFrontmatter(fm, file.basename);
 
-        if (!isEditingTitle) {
+        if (!untrack(() => isEditingTitle)) {
             const hasExplicit = Boolean(fm[FRONTMATTER_KEYS.icon]);
             titleDraft = hasExplicit
                 ? file.basename
@@ -111,57 +142,60 @@
         }
         displayProperties = props;
         childPages = plugin.folderNoteService.getChildPages(file);
-
-        void loadDatabaseSchemaFor(fm.base).then((map) => {
-            schemaColumns = map;
-        });
     }
 
     $effect(() => {
-        void file.path;
+        plugin.uiState.settings.track();
+        plugin.uiState.trackFile(file.path);
         refresh();
     });
 
+    $effect(() => {
+        const currentFile = file;
+        void currentFile.path;
+        void loadDatabaseSchemaFor(currentFile);
+    });
+
     async function updateFrontmatter(
-        mutator: (fm: Record<string, unknown>) => void
+        mutator: (fm: Record<string, unknown>) => void,
+        label = "property change"
     ): Promise<void> {
-        await plugin.app.fileManager.processFrontMatter(
-            file,
-            (fm: Record<string, unknown>) => {
-                mutator(fm);
-            }
-        );
+        await plugin.mutateFrontmatter(file, mutator, label);
         refresh();
-        plugin.refreshPageLeaf(file);
-        plugin.refreshSidebar();
     }
 
     async function setIconValue(icon: PageIcon | undefined): Promise<void> {
-        await updateFrontmatter((fm) => {
-            const serialized = serializeIconValue(icon);
-            if (serialized) {
-                fm[FRONTMATTER_KEYS.icon] = serialized;
-            } else {
-                delete fm[FRONTMATTER_KEYS.icon];
-            }
-        });
+        await updateFrontmatter(
+            (fm) => {
+                const serialized = serializeIconValue(icon);
+                if (serialized) {
+                    fm[FRONTMATTER_KEYS.icon] = serialized;
+                } else {
+                    delete fm[FRONTMATTER_KEYS.icon];
+                }
+            },
+            icon ? "change icon" : "remove icon"
+        );
     }
 
     async function setCoverValue(cover: string | undefined): Promise<void> {
-        await updateFrontmatter((fm) => {
-            if (cover) {
-                fm[FRONTMATTER_KEYS.cover] = cover;
-            } else {
-                delete fm[FRONTMATTER_KEYS.cover];
-                delete fm[FRONTMATTER_KEYS.coverPosition];
-            }
-        });
+        await updateFrontmatter(
+            (fm) => {
+                if (cover) {
+                    fm[FRONTMATTER_KEYS.cover] = cover;
+                } else {
+                    delete fm[FRONTMATTER_KEYS.cover];
+                    delete fm[FRONTMATTER_KEYS.coverPosition];
+                }
+            },
+            cover ? "change cover" : "remove cover"
+        );
     }
 
     async function setCoverPosition(pos: number): Promise<void> {
         await updateFrontmatter((fm) => {
             fm[FRONTMATTER_KEYS.coverPosition] = pos;
-        });
+        }, "reposition cover");
     }
 
     async function commitTitle(): Promise<void> {
@@ -199,17 +233,137 @@
     ): Promise<void> {
         await updateFrontmatter((fm) => {
             fm[key] = nextValue;
-        });
+        }, `edit ${key}`);
     }
 
     async function removeProperty(key: string): Promise<void> {
         await updateFrontmatter((fm) => {
             delete fm[key];
-        });
+        }, `remove ${key}`);
+    }
+
+    async function handleOptionColorChange(
+        key: string,
+        option: string,
+        color: PillColorName
+    ): Promise<void> {
+        if (linkedBaseFile) {
+            await plugin.databaseService.setBaseOptionColor(
+                linkedBaseFile,
+                key,
+                option,
+                color
+            );
+        }
+        await plugin.setPropertyOptionColor(key, option, color);
+        if (linkedBaseFile) {
+            plugin.reloadOpenDatabases();
+        }
+        await loadDatabaseSchemaFor(file);
+    }
+
+    async function handleCreateOption(
+        key: string,
+        option: string,
+        color: PillColorName
+    ): Promise<void> {
+        await handleOptionColorChange(key, option, color);
+    }
+
+    async function handleRenameOption(
+        key: string,
+        oldOption: string,
+        newOption: string
+    ): Promise<void> {
+        const trimmed = newOption.trim();
+        if (!trimmed || trimmed === oldOption) return;
+        if (linkedBaseFile) {
+            await plugin.databaseService.renameBaseOption(
+                linkedBaseFile,
+                key,
+                oldOption,
+                trimmed
+            );
+        } else {
+            await updateFrontmatter((fm) => {
+                const val = fm[key];
+                if (Array.isArray(val)) {
+                    fm[key] = Array.from(
+                        new Set(
+                            val.map((item) =>
+                                String(item).trim() === oldOption
+                                    ? trimmed
+                                    : String(item).trim()
+                            )
+                        )
+                    ).filter(Boolean);
+                } else if (
+                    typeof val === "string" &&
+                    val.trim() === oldOption
+                ) {
+                    fm[key] = trimmed;
+                }
+            }, `rename ${oldOption}`);
+        }
+        await plugin.renamePropertyOptionColor(key, oldOption, trimmed);
+        await plugin.renamePropertyOptionOrder(key, oldOption, trimmed);
+        if (linkedBaseFile) {
+            plugin.reloadOpenDatabases();
+        }
+        await loadDatabaseSchemaFor(file);
+        refresh();
+    }
+
+    async function handleDeleteOption(
+        key: string,
+        option: string
+    ): Promise<void> {
+        if (linkedBaseFile) {
+            await plugin.databaseService.deleteBaseOption(
+                linkedBaseFile,
+                key,
+                option
+            );
+        } else {
+            await updateFrontmatter((fm) => {
+                const val = fm[key];
+                if (Array.isArray(val)) {
+                    fm[key] = val
+                        .map((item) => String(item).trim())
+                        .filter((item) => item && item !== option);
+                } else if (typeof val === "string" && val.trim() === option) {
+                    fm[key] = "";
+                }
+            }, `delete ${option}`);
+        }
+        await plugin.deletePropertyOptionColor(key, option);
+        await plugin.deletePropertyOptionOrder(key, option);
+        if (linkedBaseFile) {
+            plugin.reloadOpenDatabases();
+        }
+        await loadDatabaseSchemaFor(file);
+        refresh();
+    }
+
+    async function handleReorderOptions(
+        key: string,
+        nextOrder: string[]
+    ): Promise<void> {
+        if (linkedBaseFile) {
+            await plugin.databaseService.setBaseOptionOrder(
+                linkedBaseFile,
+                key,
+                nextOrder
+            );
+            plugin.reloadOpenDatabases();
+        }
+        await plugin.setPropertyOptionOrder(key, nextOrder);
+        await loadDatabaseSchemaFor(file);
     }
 
     function openAddProperty(): void {
         addingProp = true;
+        newPropType = "text";
         queueMicrotask(() => {
             newPropKeyEl?.focus();
         });
@@ -219,58 +373,62 @@
         key: string,
         val: unknown
     ): ResolvedPropertyColumn {
+        plugin.uiState.settings.track();
         const fromDb = schemaColumns.get(key);
-        if (fromDb) return fromDb;
+        const type =
+            fromDb?.type ??
+            plugin.settings.propertyTypes?.[key] ??
+            inferStandalonePropertyType(key, val, vaultTypes[key]);
 
-        let type: DatabasePropertyType = "text";
-        const lower = key.toLowerCase();
-        if (typeof val === "boolean") type = "checkbox";
-        else if (Array.isArray(val)) type = "multi_select";
-        else if (typeof val === "number") type = "number";
-        else if (
-            typeof val === "string" &&
-            (/^https?:\/\//i.test(val) || lower.includes("url"))
-        ) {
-            type = "url";
-        } else if (
-            (typeof val === "string" && /^\d{4}-\d{2}-\d{2}/.test(val)) ||
-            lower.includes("date") ||
-            lower === "captured" ||
-            lower === "added" ||
-            lower === "last edited"
-        ) {
-            type = "date";
-        } else if (
-            [
-                "status",
-                "stage",
-                "priority",
-                "type",
-                "format",
-                "source",
-                "area",
-                "platform",
-                "reproducible",
-                "category",
-            ].includes(lower)
-        ) {
-            type = "select";
+        const settingsColors =
+            plugin.settings.propertyOptionColors?.[key] ?? {};
+        const mergedOverrides: Record<string, PillColorName> = {
+            ...settingsColors,
+            ...(fromDb?.optionColors ?? {}),
+        };
+
+        if (type !== "select" && type !== "multi_select") {
+            return {
+                key,
+                displayName: fromDb?.displayName ?? key,
+                type,
+                options: [],
+                optionColors: {},
+                width: fromDb?.width ?? 200,
+                visible: true,
+            };
         }
 
-        const options =
-            type === "multi_select" && Array.isArray(val)
-                ? val.map((v) => String(v))
-                : type === "select" && typeof val === "string" && val.trim()
-                  ? [val.trim()]
-                  : [];
+        const preferredOrder = fromDb?.options?.length
+            ? fromDb.options
+            : plugin.settings.propertyOptionOrder?.[key];
+        const optionSet = new Set<string>([
+            ...(fromDb?.options ?? []),
+            ...(plugin.settings.propertyOptionOrder?.[key] ?? []),
+            ...Object.keys(mergedOverrides),
+        ]);
+        if (Array.isArray(val)) {
+            for (const item of val) {
+                const str = String(item).trim();
+                if (str) optionSet.add(str);
+            }
+        } else if (typeof val === "string" && val.trim()) {
+            optionSet.add(val.trim());
+        }
+
+        const options = orderOptions(optionSet, preferredOrder);
+        const optionColors: Record<string, PillColorName> = {};
+        for (const opt of options) {
+            optionColors[opt] = pickOptionColor(opt, mergedOverrides);
+        }
 
         return {
             key,
-            displayName: key,
+            displayName: fromDb?.displayName ?? key,
             type,
             options,
-            optionColors: {},
-            width: 200,
+            optionColors,
+            width: fromDb?.width ?? 200,
             visible: true,
         };
     }
@@ -281,13 +439,47 @@
             addingProp = false;
             return;
         }
-        const val = newPropVal.trim();
+        const rawVal = newPropVal.trim();
+        const type = newPropType;
         addingProp = false;
         newPropKey = "";
         newPropVal = "";
+        newPropType = "text";
+
+        let initialValue: unknown = rawVal;
+        if (type === "checkbox") {
+            initialValue = rawVal.toLowerCase() === "true";
+        } else if (type === "multi_select") {
+            initialValue = rawVal
+                ? Array.from(
+                      new Set(
+                          rawVal
+                              .split(",")
+                              .map((s) => s.trim())
+                              .filter(Boolean)
+                      )
+                  )
+                : [];
+        } else if (type === "number") {
+            const parsed = Number(rawVal);
+            initialValue = rawVal && !Number.isNaN(parsed) ? parsed : "";
+        }
+
+        if (linkedBaseFile) {
+            await plugin.databaseService.setBasePropertyType(
+                linkedBaseFile,
+                key,
+                type
+            );
+            plugin.reloadOpenDatabases();
+        }
+        await plugin.setPropertyType(key, type);
         await updateFrontmatter((fm) => {
-            fm[key] = val;
-        });
+            fm[key] = initialValue;
+        }, `add ${key}`);
+        if (linkedBaseFile) {
+            await loadDatabaseSchemaFor(file);
+        }
     }
 
     async function handleAddSubpage(): Promise<void> {
@@ -326,13 +518,30 @@
         }
     }
 
-    function closePopovers(): void {
-        iconPickerOpen = false;
+    function toggleIconPicker(trigger: HTMLElement): void {
+        if (iconPickerOpen && iconAnchorEl === trigger) {
+            iconPickerOpen = false;
+            return;
+        }
         coverPickerOpen = false;
+        iconAnchorEl = trigger;
+        iconPickerOpen = true;
+    }
+
+    function toggleCoverPicker(
+        trigger: HTMLElement,
+        align: "start" | "end"
+    ): void {
+        if (coverPickerOpen && coverAnchorEl === trigger) {
+            coverPickerOpen = false;
+            return;
+        }
+        iconPickerOpen = false;
+        coverAnchorEl = trigger;
+        coverAlign = align;
+        coverPickerOpen = true;
     }
 </script>
-
-<svelte:window onclick={closePopovers} />
 
 <div
     class="n-page-header pustakam-page-header pustakam-scope"
@@ -355,11 +564,7 @@
                 <button
                     type="button"
                     class="n-cover-btn"
-                    onclick={(e) => {
-                        e.stopPropagation();
-                        coverPickerOpen = !coverPickerOpen;
-                        iconPickerOpen = false;
-                    }}
+                    onclick={(e) => toggleCoverPicker(e.currentTarget, "end")}
                 >
                     Change cover
                 </button>
@@ -371,18 +576,6 @@
                     Remove
                 </button>
             </div>
-
-            {#if coverPickerOpen}
-                <div class="n-cover-popover-pos">
-                    <CoverPickerPopover
-                        currentCover={meta.cover}
-                        coverPosition={meta.coverPosition ?? 50}
-                        onSelect={setCoverValue}
-                        onPositionChange={setCoverPosition}
-                        onClose={() => (coverPickerOpen = false)}
-                    />
-                </div>
-            {/if}
         </div>
     {/if}
 
@@ -397,11 +590,7 @@
                         type="button"
                         class="n-page-icon-btn"
                         title="Change icon"
-                        onclick={(e) => {
-                            e.stopPropagation();
-                            iconPickerOpen = !iconPickerOpen;
-                            coverPickerOpen = false;
-                        }}
+                        onclick={(e) => toggleIconPicker(e.currentTarget)}
                     >
                         {#if meta.icon.kind === "emoji"}
                             <span class="n-page-emoji">{meta.icon.value}</span>
@@ -412,16 +601,6 @@
                             ></span>
                         {/if}
                     </button>
-
-                    {#if iconPickerOpen}
-                        <div class="n-icon-popover-pos">
-                            <IconPickerPopover
-                                currentIcon={meta.icon}
-                                onSelect={setIconValue}
-                                onClose={() => (iconPickerOpen = false)}
-                            />
-                        </div>
-                    {/if}
                 </div>
             {/if}
 
@@ -431,25 +610,12 @@
                         <button
                             type="button"
                             class="n-hover-chip"
-                            onclick={(e) => {
-                                e.stopPropagation();
-                                iconPickerOpen = !iconPickerOpen;
-                                coverPickerOpen = false;
-                            }}
+                            onclick={(e) => toggleIconPicker(e.currentTarget)}
                         >
                             <span class="n-chip-ico" use:lucide={"smile"}
                             ></span>
                             <span>Add icon</span>
                         </button>
-                        {#if iconPickerOpen}
-                            <div class="n-icon-popover-pos">
-                                <IconPickerPopover
-                                    currentIcon={meta.icon}
-                                    onSelect={setIconValue}
-                                    onClose={() => (iconPickerOpen = false)}
-                                />
-                            </div>
-                        {/if}
                     </div>
                 {/if}
 
@@ -458,26 +624,26 @@
                         <button
                             type="button"
                             class="n-hover-chip"
-                            onclick={(e) => {
-                                e.stopPropagation();
-                                coverPickerOpen = !coverPickerOpen;
-                                iconPickerOpen = false;
-                            }}
+                            onclick={(e) =>
+                                toggleCoverPicker(e.currentTarget, "start")}
                         >
                             <span class="n-chip-ico" use:lucide={"image"}
                             ></span>
                             <span>Add cover</span>
                         </button>
-                        {#if coverPickerOpen}
-                            <div class="n-icon-popover-pos">
-                                <CoverPickerPopover
-                                    currentCover={meta.cover}
-                                    onSelect={setCoverValue}
-                                    onClose={() => (coverPickerOpen = false)}
-                                />
-                            </div>
-                        {/if}
                     </div>
+                {/if}
+
+                {#if !meta.locked && !showPropertiesSection}
+                    <button
+                        type="button"
+                        class="n-hover-chip"
+                        onclick={openAddProperty}
+                    >
+                        <span class="n-chip-ico" use:lucide={"list-plus"}
+                        ></span>
+                        <span>Add property</span>
+                    </button>
                 {/if}
 
                 <button
@@ -511,7 +677,7 @@
                 ></textarea>
             </div>
 
-            {#if showProperties && (displayProperties.length > 0 || addingProp)}
+            {#if showPropertiesSection}
                 <div class="n-props-grid">
                     {#each displayProperties as [key, val] (key)}
                         {@const col = columnForProperty(key, val)}
@@ -543,6 +709,44 @@
                                     variant="property"
                                     onUpdate={(nextVal: unknown) =>
                                         void updatePropertyValue(key, nextVal)}
+                                    onCreateOption={(
+                                        opt: string,
+                                        color: PillColorName
+                                    ) =>
+                                        void handleCreateOption(
+                                            key,
+                                            opt,
+                                            color
+                                        )}
+                                    onOptionColorChange={(
+                                        opt: string,
+                                        color: PillColorName
+                                    ) =>
+                                        void handleOptionColorChange(
+                                            key,
+                                            opt,
+                                            color
+                                        )}
+                                    onRenameOption={(
+                                        oldOpt: string,
+                                        newOpt: string
+                                    ) =>
+                                        void handleRenameOption(
+                                            key,
+                                            oldOpt,
+                                            newOpt
+                                        )}
+                                    onDeleteOption={(opt: string) =>
+                                        void handleDeleteOption(key, opt)}
+                                    onReorderOptions={(nextOrder: string[]) =>
+                                        void handleReorderOptions(
+                                            key,
+                                            nextOrder
+                                        )}
+                                    loadExtraOptions={() =>
+                                        plugin.databaseService.collectVaultOptionsForProperty(
+                                            key
+                                        )}
                                 />
                             </div>
                         </div>
@@ -567,10 +771,20 @@
                                     }
                                 }}
                             />
+                            <select
+                                class="n-prop-type-select"
+                                bind:value={newPropType}
+                            >
+                                {#each EDITABLE_PROPERTY_TYPES as pt (pt.value)}
+                                    <option value={pt.value}>{pt.label}</option>
+                                {/each}
+                            </select>
                             <input
                                 class="n-prop-edit-input"
                                 type="text"
-                                placeholder="Value"
+                                placeholder={newPropType === "multi_select"
+                                    ? "Comma-separated values"
+                                    : "Value (optional)"}
                                 bind:value={newPropVal}
                                 onkeydown={(e) => {
                                     if (e.key === "Enter") {
@@ -653,6 +867,36 @@
     </div>
 </div>
 
+<Popover
+    open={iconPickerOpen}
+    anchor={iconAnchorEl}
+    align="start"
+    ariaLabel="Choose icon"
+    onClose={() => (iconPickerOpen = false)}
+>
+    <IconPickerPopover
+        currentIcon={meta.icon}
+        onSelect={setIconValue}
+        onClose={() => (iconPickerOpen = false)}
+    />
+</Popover>
+
+<Popover
+    open={coverPickerOpen}
+    anchor={coverAnchorEl}
+    align={coverAlign}
+    ariaLabel="Choose cover"
+    onClose={() => (coverPickerOpen = false)}
+>
+    <CoverPickerPopover
+        currentCover={meta.cover}
+        coverPosition={meta.coverPosition ?? 50}
+        onSelect={setCoverValue}
+        onPositionChange={setCoverPosition}
+        onClose={() => (coverPickerOpen = false)}
+    />
+</Popover>
+
 <style>
     .n-page-header {
         width: 100%;
@@ -709,13 +953,6 @@
 
     .n-cover-btn:hover {
         color: var(--n-text);
-    }
-
-    .n-cover-popover-pos {
-        position: absolute;
-        right: 24px;
-        top: calc(100% + 6px);
-        z-index: 90;
     }
 
     .n-header-inner {
@@ -781,13 +1018,6 @@
     .n-inline-popover-wrap {
         position: relative;
         display: inline-flex;
-    }
-
-    .n-icon-popover-pos {
-        position: absolute;
-        left: 0;
-        top: calc(100% + 6px);
-        z-index: 90;
     }
 
     .n-hover-controls {
@@ -939,10 +1169,20 @@
 
     .n-prop-add-row {
         display: grid;
-        grid-template-columns: 164px minmax(0, 1fr) auto auto;
+        grid-template-columns: 148px 104px minmax(0, 1fr) auto auto;
         align-items: center;
         gap: 6px;
         margin-top: 4px;
+    }
+
+    .n-prop-type-select {
+        height: 28px;
+        border-radius: 4px;
+        border: 1px solid var(--n-border-strong);
+        background-color: var(--n-bg);
+        color: var(--n-text);
+        font-size: 12.5px;
+        padding: 0 6px;
     }
 
     .n-prop-save-btn,

@@ -105,13 +105,16 @@ export class SidePeekManager {
                 },
                 onResize: (widthPx: number) => {
                     this.plugin.settings.sidePeekWidthPx = widthPx;
-                    void this.plugin.saveSettings();
                     const panel = hostEl.querySelector<HTMLElement>(
                         ".n-peek-panel.is-side"
                     );
                     if (panel) {
                         panel.style.width = `${widthPx}px`;
                     }
+                },
+                onResizeCommit: (widthPx: number) => {
+                    this.plugin.settings.sidePeekWidthPx = widthPx;
+                    void this.plugin.saveSettings(false);
                 },
                 onOpenFullPage: (newTab = false) => {
                     const targetPath = file.path;
@@ -192,6 +195,40 @@ export class SidePeekManager {
             );
             panel.style.width = `${clampedWidth}px`;
         }
+    }
+
+    getActiveFile(target?: Node | null): TFile | null {
+        if (target) {
+            for (const entry of this.entries.values()) {
+                if (
+                    entry.hostEl.isConnected &&
+                    entry.hostEl.getClientRects().length > 0 &&
+                    entry.hostEl.contains(target)
+                ) {
+                    return entry.file;
+                }
+            }
+            const doc = target.ownerDocument ?? activeDocument;
+            const isNeutralTarget =
+                target === doc ||
+                target === doc.body ||
+                target === doc.documentElement;
+            if (!isNeutralTarget) {
+                return null;
+            }
+        }
+        const activeLeaf = this.plugin.app.workspace.getMostRecentLeaf();
+        if (activeLeaf) {
+            const entry = this.entries.get(activeLeaf);
+            if (
+                entry &&
+                entry.hostEl.isConnected &&
+                entry.hostEl.getClientRects().length > 0
+            ) {
+                return entry.file;
+            }
+        }
+        return null;
     }
 
     close(): void {

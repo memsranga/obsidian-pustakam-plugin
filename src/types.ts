@@ -66,6 +66,9 @@ export interface PustakamSettings {
     expandedPaths: string[];
     recentPaths: string[];
     hiddenFolders: string[];
+    propertyOptionColors: Record<string, Record<string, PillColorName>>;
+    propertyOptionOrder: Record<string, string[]>;
+    propertyTypes: Record<string, DatabasePropertyType>;
 }
 
 export type TreeNodeKind = "page" | "database" | "folder";
@@ -171,6 +174,7 @@ export interface BasePropertyConfig {
     displayName: string;
     type?: DatabasePropertyType;
     optionColors: Record<string, PillColorName>;
+    optionOrder?: string[];
 }
 
 export type BaseSourceRule =

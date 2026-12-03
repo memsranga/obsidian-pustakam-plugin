@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { BreadcrumbItem, PageFont } from "src/types";
     import { lucide } from "src/ui/actions/lucideIcon";
-    import { stopClick } from "src/ui/actions/stopClick";
+    import Popover from "src/ui/components/Popover.svelte";
     import PageStylePopover from "src/ui/popups/PageStylePopover.svelte";
 
     interface Props {
@@ -21,7 +21,6 @@
         onNavigateForward: () => void;
         onOpenBreadcrumb: (item: BreadcrumbItem, newTab?: boolean) => void;
         onToggleFavorite: () => void;
-        onCopyLink?: () => void;
         onToggleMode?: () => void;
         onOpenFocusRead?: () => void;
         onImportArticle?: () => void;
@@ -53,7 +52,6 @@
         onNavigateForward,
         onOpenBreadcrumb,
         onToggleFavorite,
-        onCopyLink,
         onToggleMode,
         onOpenFocusRead,
         onImportArticle,
@@ -69,15 +67,8 @@
     }: Props = $props();
 
     let styleMenuOpen = $state(false);
-
-    function handleWindowClick(): void {
-        if (styleMenuOpen) {
-            styleMenuOpen = false;
-        }
-    }
+    let menuBtnEl = $state<HTMLButtonElement | null>(null);
 </script>
-
-<svelte:window onclick={handleWindowClick} />
 
 <div class="n-topbar pustakam-scope">
     <div class="n-topbar-left">
@@ -197,17 +188,6 @@
             </button>
         {/if}
 
-        {#if onCopyLink}
-            <button
-                type="button"
-                class="n-topbar-icon-btn"
-                title="Copy link"
-                onclick={onCopyLink}
-            >
-                <span class="n-icon-sm" use:lucide={"link"}></span>
-            </button>
-        {/if}
-
         <button
             type="button"
             class="n-topbar-icon-btn"
@@ -221,66 +201,69 @@
         {#if isMarkdownPage}
             <div class="n-menu-anchor">
                 <button
+                    bind:this={menuBtnEl}
                     type="button"
                     class="n-topbar-icon-btn"
                     class:is-open={styleMenuOpen}
                     title="Page style & options"
-                    onclick={(e) => {
-                        e.stopPropagation();
-                        styleMenuOpen = !styleMenuOpen;
-                    }}
+                    onclick={() => (styleMenuOpen = !styleMenuOpen)}
                 >
                     <span class="n-icon-sm" use:lucide={"more-horizontal"}
                     ></span>
                 </button>
 
-                {#if styleMenuOpen}
-                    <div class="n-popover-pos">
-                        <PageStylePopover
-                            {font}
-                            {smallText}
-                            {fullWidth}
-                            {showProperties}
-                            {locked}
-                            {wordCount}
-                            {lastEditedText}
-                            onFontChange={(f: PageFont) => onFontChange?.(f)}
-                            onToggleSmallText={() => onToggleSmallText?.()}
-                            onToggleFullWidth={() => onToggleFullWidth?.()}
-                            onToggleShowProperties={() =>
-                                onToggleShowProperties?.()}
-                            onToggleLocked={() => onToggleLocked?.()}
-                            onAddSubpage={() => onAddSubpage?.()}
-                            onDuplicate={() => onDuplicate?.()}
-                            onDelete={() => onDelete?.()}
-                            onClose={() => (styleMenuOpen = false)}
-                        />
-                    </div>
-                {/if}
+                <Popover
+                    open={styleMenuOpen}
+                    anchor={menuBtnEl}
+                    align="end"
+                    role="menu"
+                    ariaLabel="Page style and options"
+                    onClose={() => (styleMenuOpen = false)}
+                >
+                    <PageStylePopover
+                        {font}
+                        {smallText}
+                        {fullWidth}
+                        {showProperties}
+                        {locked}
+                        {wordCount}
+                        {lastEditedText}
+                        onFontChange={(f: PageFont) => onFontChange?.(f)}
+                        onToggleSmallText={() => onToggleSmallText?.()}
+                        onToggleFullWidth={() => onToggleFullWidth?.()}
+                        onToggleShowProperties={() =>
+                            onToggleShowProperties?.()}
+                        onToggleLocked={() => onToggleLocked?.()}
+                        onAddSubpage={() => onAddSubpage?.()}
+                        onDuplicate={() => onDuplicate?.()}
+                        onDelete={() => onDelete?.()}
+                        onClose={() => (styleMenuOpen = false)}
+                    />
+                </Popover>
             </div>
         {:else if onDuplicate || onDelete}
             <div class="n-menu-anchor">
                 <button
+                    bind:this={menuBtnEl}
                     type="button"
                     class="n-topbar-icon-btn"
                     class:is-open={styleMenuOpen}
                     title="Database options"
-                    onclick={(e) => {
-                        e.stopPropagation();
-                        styleMenuOpen = !styleMenuOpen;
-                    }}
+                    onclick={() => (styleMenuOpen = !styleMenuOpen)}
                 >
                     <span class="n-icon-sm" use:lucide={"more-horizontal"}
                     ></span>
                 </button>
 
-                {#if styleMenuOpen}
-                    <div
-                        class="n-popover-pos pustakam-popover n-db-actions-pop"
-                        role="menu"
-                        tabindex="-1"
-                        use:stopClick
-                    >
+                <Popover
+                    open={styleMenuOpen}
+                    anchor={menuBtnEl}
+                    align="end"
+                    role="menu"
+                    ariaLabel="Database options"
+                    onClose={() => (styleMenuOpen = false)}
+                >
+                    <div class="n-db-actions-pop">
                         {#if onDuplicate}
                             <button
                                 type="button"
@@ -310,7 +293,7 @@
                             </button>
                         {/if}
                     </div>
-                {/if}
+                </Popover>
             </div>
         {/if}
     </div>
@@ -477,13 +460,6 @@
 
     .n-menu-anchor {
         position: relative;
-    }
-
-    .n-popover-pos {
-        position: absolute;
-        top: calc(100% + 6px);
-        right: 0;
-        z-index: 80;
     }
 
     .n-db-actions-pop {

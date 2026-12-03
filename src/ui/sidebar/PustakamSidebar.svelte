@@ -97,7 +97,7 @@
         }
         expandedSet = next;
         plugin.settings.expandedPaths = [...next];
-        await plugin.saveSettings();
+        await plugin.saveSettings(false);
     }
 
     async function handleAddSubpage(node: PageTreeNode): Promise<void> {
@@ -114,7 +114,7 @@
         next.add(node.id);
         expandedSet = next;
         plugin.settings.expandedPaths = [...next];
-        await plugin.saveSettings();
+        await plugin.saveSettings(false);
         refresh();
         await plugin.openPath(child.path);
     }
@@ -188,7 +188,7 @@
             next.add(target.id);
             expandedSet = next;
             plugin.settings.expandedPaths = [...next];
-            await plugin.saveSettings();
+            await plugin.saveSettings(false);
         }
         refresh();
     }

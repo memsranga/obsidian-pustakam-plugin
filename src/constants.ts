@@ -43,6 +43,9 @@ export const DEFAULT_SETTINGS: PustakamSettings = {
     expandedPaths: [],
     recentPaths: [],
     hiddenFolders: ["attachments"],
+    propertyOptionColors: {},
+    propertyOptionOrder: {},
+    propertyTypes: {},
 };
 
 export const FRONTMATTER_KEYS = {

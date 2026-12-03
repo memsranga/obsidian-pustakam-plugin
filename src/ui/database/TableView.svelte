@@ -10,8 +10,7 @@
         SortRule,
     } from "src/types";
     import { lucide } from "src/ui/actions/lucideIcon";
-    import { portal } from "src/ui/actions/portal";
-    import { stopClick } from "src/ui/actions/stopClick";
+    import Popover from "src/ui/components/Popover.svelte";
     import CellEditor from "./CellEditor.svelte";
 
     interface Props {
@@ -25,11 +24,23 @@
         ) => void;
         onDeleteRow: (row: DatabaseRow) => void;
         onUpdateCell: (row: DatabaseRow, key: string, value: unknown) => void;
+        onCreateOption?: (
+            key: string,
+            option: string,
+            color: PillColorName
+        ) => void;
         onOptionColorChange: (
             key: string,
             option: string,
             color: PillColorName
         ) => void;
+        onRenameOption?: (
+            key: string,
+            oldOption: string,
+            newOption: string
+        ) => void;
+        onDeleteOption?: (key: string, option: string) => void;
+        onReorderOptions?: (key: string, nextOrder: string[]) => void;
         onResizeColumn: (key: string, width: number) => void;
         onQuickSort: (key: string) => void;
         onAddProperty?: (name: string, type: DatabasePropertyType) => void;
@@ -43,7 +54,11 @@
         onOpenRow,
         onDeleteRow,
         onUpdateCell,
+        onCreateOption,
         onOptionColorChange,
+        onRenameOption,
+        onDeleteOption,
+        onReorderOptions,
         onResizeColumn,
         onQuickSort,
         onAddProperty,
@@ -53,25 +68,13 @@
     let addColOpen = $state(false);
     let addColName = $state("");
     let addColType = $state<DatabasePropertyType>("text");
-    let addColStyle = $state("");
     let addColBtnEl = $state<HTMLElement | null>(null);
     let addColInputEl = $state<HTMLInputElement | null>(null);
 
-    function toggleAddCol(event: MouseEvent): void {
-        event.stopPropagation();
+    function toggleAddCol(): void {
         if (addColOpen) {
             addColOpen = false;
             return;
-        }
-        if (addColBtnEl) {
-            const rect = addColBtnEl.getBoundingClientRect();
-            const popW = 240;
-            const left = Math.max(
-                8,
-                Math.min(rect.right - popW, window.innerWidth - popW - 8)
-            );
-            const top = Math.min(rect.bottom + 4, window.innerHeight - 160);
-            addColStyle = `left:${Math.round(left)}px;top:${Math.round(top)}px;width:${popW}px;`;
         }
         addColName = "";
         addColType = "text";
@@ -182,8 +185,6 @@
         window.addEventListener("mouseup", onUp);
     }
 </script>
-
-<svelte:window onclick={() => (addColOpen = false)} />
 
 <div
     class="n-table-scroll pustakam-scroll"
@@ -309,6 +310,14 @@
                                     value={row.properties[col.key]}
                                     onUpdate={(val) =>
                                         onUpdateCell(row, col.key, val)}
+                                    onCreateOption={onCreateOption
+                                        ? (opt: string, color: PillColorName) =>
+                                              onCreateOption(
+                                                  col.key,
+                                                  opt,
+                                                  color
+                                              )
+                                        : undefined}
                                     onOptionColorChange={(
                                         opt: string,
                                         color: PillColorName
@@ -318,6 +327,25 @@
                                             opt,
                                             color
                                         )}
+                                    onRenameOption={onRenameOption
+                                        ? (oldOpt: string, newOpt: string) =>
+                                              onRenameOption(
+                                                  col.key,
+                                                  oldOpt,
+                                                  newOpt
+                                              )
+                                        : undefined}
+                                    onDeleteOption={onDeleteOption
+                                        ? (opt: string) =>
+                                              onDeleteOption(col.key, opt)
+                                        : undefined}
+                                    onReorderOptions={onReorderOptions
+                                        ? (nextOrder: string[]) =>
+                                              onReorderOptions(
+                                                  col.key,
+                                                  nextOrder
+                                              )
+                                        : undefined}
                                 />
                             {/if}
                         </td>
@@ -350,16 +378,15 @@
     </table>
 </div>
 
-{#if addColOpen}
-    <div
-        use:portal
-        use:stopClick
-        class="pustakam-scope pustakam-popover n-add-col-pop"
-        style={addColStyle}
-        role="dialog"
-        tabindex="-1"
-        aria-label="Add property"
-    >
+<Popover
+    open={addColOpen}
+    anchor={addColBtnEl}
+    align="end"
+    width={240}
+    ariaLabel="Add property"
+    onClose={() => (addColOpen = false)}
+>
+    <div class="n-add-col-pop">
         <div class="n-add-col-title">Add property</div>
         <input
             bind:this={addColInputEl}
@@ -391,7 +418,7 @@
             </button>
         </div>
     </div>
-{/if}
+</Popover>
 
 <style>
     .n-table-scroll {
@@ -453,8 +480,6 @@
     }
 
     .n-add-col-pop {
-        position: fixed;
-        z-index: 200;
         padding: 10px;
         display: flex;
         flex-direction: column;

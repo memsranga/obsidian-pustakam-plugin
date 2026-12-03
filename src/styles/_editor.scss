@@ -1,4 +1,4 @@
-body.pustakam-theme .pustakam-page-leaf {
+.pustakam-page-leaf {
     --n-leaf-font: var(--pustakam-font-sans);
     --n-leaf-font-size: 16px;
     --n-leaf-title-size: 40px;
@@ -6,40 +6,86 @@ body.pustakam-theme .pustakam-page-leaf {
     --n-leaf-gutter: var(--pustakam-page-gutter, 96px);
 }
 
-body.pustakam-theme .pustakam-page-leaf.pustakam-font-serif {
+.pustakam-page-leaf.pustakam-font-serif,
+.pustakam-page-leaf.pustakam-font-serif .markdown-source-view.mod-cm6,
+.pustakam-page-leaf.pustakam-font-serif .markdown-reading-view {
     --n-leaf-font: var(--pustakam-font-serif);
+    --font-text: var(--pustakam-font-serif);
+    --font-text-theme: var(--pustakam-font-serif);
+    --font-text-override: var(--pustakam-font-serif);
 }
 
-body.pustakam-theme .pustakam-page-leaf.pustakam-font-mono {
+.pustakam-page-leaf.pustakam-font-mono,
+.pustakam-page-leaf.pustakam-font-mono .markdown-source-view.mod-cm6,
+.pustakam-page-leaf.pustakam-font-mono .markdown-reading-view {
     --n-leaf-font: var(--pustakam-font-mono);
+    --font-text: var(--pustakam-font-mono);
+    --font-text-theme: var(--pustakam-font-mono);
+    --font-text-override: var(--pustakam-font-mono);
 }
 
-body.pustakam-theme .pustakam-page-leaf.pustakam-small-text {
+.pustakam-page-leaf.pustakam-small-text {
     --n-leaf-font-size: 14px;
     --n-leaf-title-size: 32px;
+    --font-text-size: 14px;
 }
 
-body.pustakam-theme .pustakam-page-leaf.pustakam-full-width {
+.pustakam-page-leaf.pustakam-full-width {
     --n-leaf-max-width: 100%;
     --file-line-width: 100%;
 }
 
 body.pustakam-theme .pustakam-page-leaf .cm-editor,
 body.pustakam-theme .pustakam-page-leaf .cm-scroller,
+body.pustakam-theme .pustakam-page-leaf .cm-content,
+body.pustakam-theme .pustakam-page-leaf .cm-line:not(.HyperMD-codeblock),
 body.pustakam-theme .pustakam-page-leaf .markdown-preview-view,
-body.pustakam-theme .pustakam-page-leaf .pustakam-page-header {
+body.pustakam-theme .pustakam-page-leaf .markdown-preview-sizer,
+body.pustakam-theme .pustakam-page-leaf .pustakam-page-header,
+body
+    .pustakam-page-leaf.pustakam-font-serif
+    .markdown-source-view.mod-cm6
+    .cm-scroller,
+body
+    .pustakam-page-leaf.pustakam-font-serif
+    .markdown-source-view.mod-cm6
+    .cm-content,
+body
+    .pustakam-page-leaf.pustakam-font-serif
+    .markdown-source-view.mod-cm6
+    .cm-line:not(.HyperMD-codeblock),
+body .pustakam-page-leaf.pustakam-font-serif .markdown-preview-sizer,
+body .pustakam-page-leaf.pustakam-font-serif .pustakam-page-header,
+body
+    .pustakam-page-leaf.pustakam-font-mono
+    .markdown-source-view.mod-cm6
+    .cm-scroller,
+body
+    .pustakam-page-leaf.pustakam-font-mono
+    .markdown-source-view.mod-cm6
+    .cm-content,
+body
+    .pustakam-page-leaf.pustakam-font-mono
+    .markdown-source-view.mod-cm6
+    .cm-line:not(.HyperMD-codeblock),
+body .pustakam-page-leaf.pustakam-font-mono .markdown-preview-sizer,
+body .pustakam-page-leaf.pustakam-font-mono .pustakam-page-header {
     font-family: var(--n-leaf-font) !important;
 }
 
 body.pustakam-theme .pustakam-page-leaf .cm-content,
-body.pustakam-theme .pustakam-page-leaf .markdown-preview-sizer {
+body.pustakam-theme .pustakam-page-leaf .markdown-preview-sizer,
+.pustakam-page-leaf.pustakam-small-text .cm-content,
+.pustakam-page-leaf.pustakam-small-text .markdown-preview-sizer {
     font-size: var(--n-leaf-font-size) !important;
     line-height: 1.55;
     color: var(--n-text);
 }
 
 body.pustakam-theme .pustakam-page-leaf .cm-sizer,
-body.pustakam-theme .pustakam-page-leaf .markdown-preview-sizer {
+body.pustakam-theme .pustakam-page-leaf .markdown-preview-sizer,
+.pustakam-page-leaf.pustakam-full-width .cm-sizer,
+.pustakam-page-leaf.pustakam-full-width .markdown-preview-sizer {
     max-width: var(--n-leaf-max-width) !important;
     width: 100% !important;
     margin-left: auto !important;
@@ -193,7 +239,7 @@ body.pustakam-theme .markdown-rendered pre,
 body.pustakam-theme .markdown-source-view.mod-cm6 .HyperMD-codeblock {
     background-color: var(--n-bg-code) !important;
     border-radius: 4px;
-    font-family: var(--pustakam-font-mono);
+    font-family: var(--pustakam-font-mono) !important;
     font-size: 13.5px;
 }
 
@@ -437,10 +483,29 @@ body.pustakam-theme .pustakam-scope input[type="checkbox"]:checked::after {
 
 .n-peek-live-editor .cm-content {
     padding: 0 0 48px 0 !important;
+    font-family: inherit !important;
     font-size: 16px !important;
     line-height: 1.6 !important;
     color: var(--n-text);
     caret-color: var(--n-text);
+}
+
+.n-peek-panel.is-serif .n-peek-live-editor .cm-editor,
+.n-peek-panel.is-serif .n-peek-live-editor .cm-scroller,
+.n-peek-panel.is-serif .n-peek-live-editor .cm-content,
+.n-peek-panel.is-serif .n-peek-live-editor .cm-line:not(.HyperMD-codeblock),
+.n-peek-panel.is-serif .pustakam-page-header {
+    --font-text: var(--pustakam-font-serif);
+    font-family: var(--pustakam-font-serif) !important;
+}
+
+.n-peek-panel.is-mono .n-peek-live-editor .cm-editor,
+.n-peek-panel.is-mono .n-peek-live-editor .cm-scroller,
+.n-peek-panel.is-mono .n-peek-live-editor .cm-content,
+.n-peek-panel.is-mono .n-peek-live-editor .cm-line:not(.HyperMD-codeblock),
+.n-peek-panel.is-mono .pustakam-page-header {
+    --font-text: var(--pustakam-font-mono);
+    font-family: var(--pustakam-font-mono) !important;
 }
 
 .n-peek-panel.is-small .n-peek-live-editor .cm-content {

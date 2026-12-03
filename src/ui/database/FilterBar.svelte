@@ -15,7 +15,7 @@
         ResolvedPropertyColumn,
     } from "src/types";
     import { lucide } from "src/ui/actions/lucideIcon";
-    import { stopClick } from "src/ui/actions/stopClick";
+    import Popover from "src/ui/components/Popover.svelte";
 
     interface Props {
         columns: ResolvedPropertyColumn[];
@@ -27,11 +27,31 @@
     let { columns, filter, openPickerSignal = 0, onChange }: Props = $props();
 
     let activeRuleId = $state<string | null>(null);
+    let activeRuleAnchor = $state<HTMLElement | null>(null);
     let addPickerOpen = $state(false);
+    let addFilterBtnEl = $state<HTMLButtonElement | null>(null);
     let lastSignal = $state(0);
 
+    function trackRuleAnchor(node: HTMLElement, ruleId: string) {
+        if (activeRuleId === ruleId) {
+            activeRuleAnchor = node;
+        }
+        return {
+            update(nextId: string) {
+                if (activeRuleId === nextId) {
+                    activeRuleAnchor = node;
+                }
+            },
+            destroy() {
+                if (activeRuleAnchor === node) {
+                    activeRuleAnchor = null;
+                }
+            },
+        };
+    }
+
     $effect(() => {
-        if (openPickerSignal > lastSignal) {
+        if (openPickerSignal > lastSignal && addFilterBtnEl) {
             lastSignal = openPickerSignal;
             if (filter.rules.length === 0) {
                 activeRuleId = null;
@@ -89,16 +109,9 @@
         onChange({ conjunction: "and", rules: [] });
         activeRuleId = null;
     }
-
-    function closeAll(): void {
-        activeRuleId = null;
-        addPickerOpen = false;
-    }
 </script>
 
-<svelte:window onclick={closeAll} />
-
-<div class="n-filter-bar" use:stopClick>
+<div class="n-filter-bar">
     {#each filter.rules as rule, idx (rule.id)}
         {@const col = findColumn(rule.property)}
         {#if idx > 0}
@@ -117,9 +130,15 @@
                 type="button"
                 class="n-filter-pill"
                 class:is-open={activeRuleId === rule.id}
-                onclick={() => {
+                use:trackRuleAnchor={rule.id}
+                onclick={(e) => {
                     addPickerOpen = false;
-                    activeRuleId = activeRuleId === rule.id ? null : rule.id;
+                    if (activeRuleId === rule.id) {
+                        activeRuleId = null;
+                    } else {
+                        activeRuleAnchor = e.currentTarget;
+                        activeRuleId = rule.id;
+                    }
                 }}
             >
                 <span class="n-pill-prop"
@@ -132,11 +151,20 @@
                 <span class="n-ico-xs" use:lucide={"chevron-down"}></span>
             </button>
 
-            {#if activeRuleId === rule.id}
+            <Popover
+                open={activeRuleId === rule.id}
+                anchor={activeRuleAnchor}
+                align="start"
+                width={268}
+                ariaLabel={`Filter ${col?.displayName ?? rule.property}`}
+                onClose={() => {
+                    if (activeRuleId === rule.id) activeRuleId = null;
+                }}
+            >
                 {@const operators = getOperatorsForPropertyType(
                     col?.type ?? "text"
                 )}
-                <div class="pustakam-popover n-rule-popover">
+                <div class="n-rule-popover">
                     <div class="n-rule-pop-head">
                         <span class="n-rule-pop-title"
                             >{col?.displayName ?? rule.property}</span
@@ -221,12 +249,13 @@
                         {/if}
                     {/if}
                 </div>
-            {/if}
+            </Popover>
         </div>
     {/each}
 
     <div class="n-rule-anchor">
         <button
+            bind:this={addFilterBtnEl}
             type="button"
             class="n-add-filter-btn"
             onclick={() => {
@@ -238,8 +267,15 @@
             <span>Add filter</span>
         </button>
 
-        {#if addPickerOpen}
-            <div class="pustakam-popover n-prop-picker pustakam-scroll">
+        <Popover
+            open={addPickerOpen}
+            anchor={addFilterBtnEl}
+            align="start"
+            width={210}
+            ariaLabel="Add filter"
+            onClose={() => (addPickerOpen = false)}
+        >
+            <div class="n-prop-picker pustakam-scroll">
                 <div class="n-picker-head">Filter by...</div>
                 {#each columns as col (col.key)}
                     <button
@@ -251,7 +287,7 @@
                     </button>
                 {/each}
             </div>
-        {/if}
+        </Popover>
     </div>
 
     {#if filter.rules.length > 0}
@@ -355,15 +391,10 @@
     }
 
     .n-rule-popover {
-        position: absolute;
-        left: 0;
-        top: calc(100% + 6px);
-        width: 268px;
         padding: 10px;
         display: flex;
         flex-direction: column;
         gap: 8px;
-        z-index: 70;
     }
 
     .n-rule-pop-head {
@@ -451,14 +482,9 @@
     }
 
     .n-prop-picker {
-        position: absolute;
-        left: 0;
-        top: calc(100% + 6px);
-        width: 210px;
         max-height: 260px;
         overflow-y: auto;
         padding: 6px;
-        z-index: 70;
     }
 
     .n-picker-head {

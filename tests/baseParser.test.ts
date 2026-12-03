@@ -90,6 +90,7 @@ describe("baseParser", () => {
             Raw: "yellow",
             Exploring: "blue",
         };
+        parsed.properties.Stage!.optionOrder = ["Exploring", "Raw"];
         parsed.views.push({
             id: "view-board",
             type: "board",
@@ -126,6 +127,10 @@ describe("baseParser", () => {
             Raw: "yellow",
             Exploring: "blue",
         });
+        expect(reparsed.properties.Stage?.optionOrder).toEqual([
+            "Exploring",
+            "Raw",
+        ]);
         expect(reparsed.views).toHaveLength(2);
         expect(reparsed.views[1]?.type).toBe("board");
         expect(reparsed.views[1]?.groupBy).toBe("Stage");

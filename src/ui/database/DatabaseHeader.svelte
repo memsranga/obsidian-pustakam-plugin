@@ -2,7 +2,7 @@
     import type { PageIcon } from "src/types";
     import { autoResize } from "src/ui/actions/autoResize";
     import { lucide } from "src/ui/actions/lucideIcon";
-    import { stopClick } from "src/ui/actions/stopClick";
+    import Popover from "src/ui/components/Popover.svelte";
     import CoverPickerPopover from "src/ui/popups/CoverPickerPopover.svelte";
     import IconPickerPopover from "src/ui/popups/IconPickerPopover.svelte";
 
@@ -12,9 +12,6 @@
         cover?: string;
         description: string;
         inline: boolean;
-        openPopover: "none" | "icon" | "cover";
-        onTogglePopover: (which: "icon" | "cover") => void;
-        onClosePopover: () => void;
         onSelectIcon: (icon: PageIcon | undefined) => void;
         onSelectCover: (cover: string | undefined) => void;
         onCommitTitle: (nextTitle: string) => void;
@@ -28,9 +25,6 @@
         cover,
         description,
         inline,
-        openPopover,
-        onTogglePopover,
-        onClosePopover,
         onSelectIcon,
         onSelectCover,
         onCommitTitle,
@@ -43,6 +37,10 @@
     let descDraft = $state("");
     let showDescription = $state(false);
     let descInputEl = $state<HTMLTextAreaElement | null>(null);
+    let iconOpen = $state(false);
+    let coverOpen = $state(false);
+    let iconBtnEl = $state<HTMLButtonElement | null>(null);
+    let coverBtnEl = $state<HTMLButtonElement | null>(null);
 
     $effect(() => {
         if (!isEditingTitle) {
@@ -70,44 +68,54 @@
 <div class="n-db-header">
     {#if !inline}
         <div class="n-db-hover-actions">
-            <div class="n-pop-anchor" use:stopClick>
+            <div class="n-pop-anchor">
                 <button
+                    bind:this={iconBtnEl}
                     type="button"
                     class="n-hover-chip"
-                    onclick={() => onTogglePopover("icon")}
+                    onclick={() => (iconOpen = !iconOpen)}
                 >
                     <span class="n-ico-xs" use:lucide={"smile"}></span>
                     <span>{icon ? "Change icon" : "Add icon"}</span>
                 </button>
-                {#if openPopover === "icon"}
-                    <div class="n-pop-left">
-                        <IconPickerPopover
-                            currentIcon={icon}
-                            onSelect={onSelectIcon}
-                            onClose={onClosePopover}
-                        />
-                    </div>
-                {/if}
+                <Popover
+                    open={iconOpen}
+                    anchor={iconBtnEl}
+                    align="start"
+                    ariaLabel="Choose icon"
+                    onClose={() => (iconOpen = false)}
+                >
+                    <IconPickerPopover
+                        currentIcon={icon}
+                        onSelect={onSelectIcon}
+                        onClose={() => (iconOpen = false)}
+                    />
+                </Popover>
             </div>
 
-            <div class="n-pop-anchor" use:stopClick>
+            <div class="n-pop-anchor">
                 <button
+                    bind:this={coverBtnEl}
                     type="button"
                     class="n-hover-chip"
-                    onclick={() => onTogglePopover("cover")}
+                    onclick={() => (coverOpen = !coverOpen)}
                 >
                     <span class="n-ico-xs" use:lucide={"image"}></span>
                     <span>{cover ? "Change cover" : "Add cover"}</span>
                 </button>
-                {#if openPopover === "cover"}
-                    <div class="n-pop-left">
-                        <CoverPickerPopover
-                            currentCover={cover}
-                            onSelect={onSelectCover}
-                            onClose={onClosePopover}
-                        />
-                    </div>
-                {/if}
+                <Popover
+                    open={coverOpen}
+                    anchor={coverBtnEl}
+                    align="start"
+                    ariaLabel="Choose cover"
+                    onClose={() => (coverOpen = false)}
+                >
+                    <CoverPickerPopover
+                        currentCover={cover}
+                        onSelect={onSelectCover}
+                        onClose={() => (coverOpen = false)}
+                    />
+                </Popover>
             </div>
 
             <button
@@ -317,13 +325,6 @@
 
     .n-pop-anchor {
         position: relative;
-    }
-
-    .n-pop-left {
-        position: absolute;
-        left: 0;
-        top: calc(100% + 6px);
-        z-index: 80;
     }
 
     .n-ico-xs :global(svg) {

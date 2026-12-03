@@ -1,7 +1,6 @@
 <script lang="ts">
     import type { ResolvedPropertyColumn, SortRule } from "src/types";
     import { lucide } from "src/ui/actions/lucideIcon";
-    import { stopClick } from "src/ui/actions/stopClick";
 
     interface Props {
         columns: ResolvedPropertyColumn[];
@@ -29,13 +28,7 @@
     }
 </script>
 
-<div
-    class="pustakam-popover n-sort-pop"
-    role="dialog"
-    tabindex="-1"
-    aria-label="Sort rules"
-    use:stopClick
->
+<div class="n-sort-pop">
     <div class="n-pop-title">Sort</div>
 
     {#if sorts.length === 0}

@@ -5,7 +5,6 @@
         ResolvedPropertyColumn,
     } from "src/types";
     import { lucide } from "src/ui/actions/lucideIcon";
-    import { stopClick } from "src/ui/actions/stopClick";
 
     interface Props {
         columns: ResolvedPropertyColumn[];
@@ -34,13 +33,7 @@
     }
 </script>
 
-<div
-    class="pustakam-popover n-props-pop"
-    role="dialog"
-    tabindex="-1"
-    aria-label="Database properties"
-    use:stopClick
->
+<div class="n-props-pop">
     <div class="n-pop-title">Properties</div>
 
     <div class="n-props-list pustakam-scroll">
