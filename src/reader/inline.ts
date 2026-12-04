@@ -1,4 +1,5 @@
 import type { FocusBlock, FocusInlineMark, FocusSentence } from "./types";
+import type { TextRange } from "./sentences";
 
 export interface InlineSegment {
     start: number;
@@ -21,7 +22,8 @@ export interface WordToken {
 
 export function blockSegments(
     block: FocusBlock,
-    sentences: readonly FocusSentence[]
+    sentences: readonly FocusSentence[],
+    annotations: readonly TextRange[] = []
 ): InlineSegment[] {
     const points = new Set<number>([block.start, block.end]);
     for (const sentence of sentences) {
@@ -31,6 +33,12 @@ export function blockSegments(
     for (const mark of block.marks) {
         points.add(Math.max(block.start, mark.start));
         points.add(Math.min(block.end, mark.end));
+    }
+    for (const range of annotations) {
+        if (range.start < block.end && range.end > block.start) {
+            points.add(Math.max(block.start, range.start));
+            points.add(Math.min(block.end, range.end));
+        }
     }
     const sorted = [...points]
         .filter((point) => point >= block.start && point <= block.end)

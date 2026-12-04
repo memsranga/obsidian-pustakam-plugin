@@ -98,7 +98,9 @@
         </button>
 
         <button type="button" class="n-toggle-row" onclick={onToggleLocked}>
-            <span class="n-toggle-label">Lock page</span>
+            <span class="n-toggle-label"
+                >{locked ? "Unlock to edit" : "Lock page"}</span
+            >
             <span class="n-switch" class:is-on={locked}>
                 <span class="n-switch-thumb"></span>
             </span>

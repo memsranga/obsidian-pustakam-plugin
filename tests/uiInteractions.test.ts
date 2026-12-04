@@ -75,6 +75,25 @@ function clickButtonByText(root: ParentNode, text: string): HTMLButtonElement {
 }
 
 describe("TopBar and PageStylePopover interactions (items 1, 2, 3, 4)", () => {
+    it("provides an explicit unlock action for locked pages", () => {
+        const onToggleLocked = vi.fn();
+        mountComponent(TopBar, {
+            breadcrumbs: [],
+            isFavorite: false,
+            isMarkdownPage: true,
+            locked: true,
+            onNavigateBack: vi.fn(),
+            onNavigateForward: vi.fn(),
+            onOpenBreadcrumb: vi.fn(),
+            onToggleFavorite: vi.fn(),
+            onToggleLocked,
+        });
+        host.querySelector<HTMLButtonElement>(
+            '[aria-label="Unlock to edit"]'
+        )!.click();
+        expect(onToggleLocked).toHaveBeenCalledOnce();
+    });
+
     it("omits copy link and fires every PageStylePopover option on click", () => {
         const onFontChange = vi.fn<(font: PageFont) => void>();
         const onToggleSmallText = vi.fn();

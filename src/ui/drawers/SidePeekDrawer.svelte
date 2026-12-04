@@ -109,6 +109,7 @@
             cache?.frontmatter,
             target.basename
         );
+        liveEditor?.setReadOnly(Boolean(meta.locked));
         pageHeaderRef?.refresh?.(target);
     }
 
@@ -175,7 +176,8 @@
                 bodyText = nextVal;
                 plugin.frontmatterHistory.recordBodyEdit(targetFile.path);
                 scheduleSave();
-            }
+            },
+            Boolean(meta.locked)
         );
 
         if (isCancelled()) {
@@ -561,7 +563,7 @@
                         use:autoResize={bodyText}
                         bind:value={bodyText}
                         placeholder="Press / to insert blocks"
-                        disabled={activeLocked}
+                        readonly={activeLocked}
                         oninput={scheduleSave}
                         onblur={() => void persistBody()}
                     ></textarea>

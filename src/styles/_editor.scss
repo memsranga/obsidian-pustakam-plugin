@@ -132,7 +132,6 @@ body.pustakam-theme .pustakam-page-header-host {
 }
 
 .pustakam-page-leaf.pustakam-locked .cm-content {
-    pointer-events: none;
     user-select: text;
 }
 
@@ -453,7 +452,6 @@ body.pustakam-theme .pustakam-scope input[type="checkbox"]:checked::after {
 }
 
 .n-peek-live-editor.is-locked .cm-content {
-    pointer-events: none;
     user-select: text;
 }
 

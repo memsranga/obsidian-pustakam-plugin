@@ -58,6 +58,7 @@ export const FRONTMATTER_KEYS = {
     locked: "pustakam-locked",
     showProperties: "pustakam-show-properties",
     tether: "tether",
+    annotations: "tether_annotations",
 } as const;
 
 export const TETHER_DEFAULT_ICON = "lucide:scan-text";
@@ -72,6 +73,7 @@ export const SYSTEM_FRONTMATTER_KEYS = new Set<string>([
     FRONTMATTER_KEYS.locked,
     FRONTMATTER_KEYS.showProperties,
     FRONTMATTER_KEYS.tether,
+    FRONTMATTER_KEYS.annotations,
     "base",
     "cssclasses",
     "cssclass",

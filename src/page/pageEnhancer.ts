@@ -1,5 +1,6 @@
 import { MarkdownView, TFile, type WorkspaceLeaf } from "obsidian";
 import { DATABASE_VIEW_CONFIG } from "src/constants";
+import { setEditorLocked, setTaskCheckboxesLocked } from "src/editor/pageLock";
 import type PustakamPlugin from "src/main";
 import { parsePageMetaFromFrontmatter } from "src/page/pageMetadata";
 import type { PageFont } from "src/types";
@@ -74,6 +75,8 @@ export class PageEnhancer {
         const fullWidth =
             meta.fullWidth ?? this.plugin.settings.defaultFullWidth;
         const locked = Boolean(meta.locked);
+        setEditorLocked(view.editor, locked);
+        setTaskCheckboxesLocked(containerEl, locked);
         const showBreadcrumbs = this.plugin.settings.showBreadcrumbs;
         const showPageHeader = this.plugin.settings.showPageHeader;
 
@@ -207,6 +210,9 @@ export class PageEnhancer {
     }
 
     cleanupLeaf(leaf: WorkspaceLeaf): void {
+        if (leaf.view instanceof MarkdownView) {
+            setEditorLocked(leaf.view.editor, false);
+        }
         const record = this.mounted.get(leaf);
         this.unmountChrome(record);
         this.mounted.delete(leaf);
@@ -214,6 +220,7 @@ export class PageEnhancer {
 
         const el = leaf.view?.containerEl;
         if (el) {
+            setTaskCheckboxesLocked(el, false);
             el.removeClass(
                 "pustakam-page-leaf",
                 "pustakam-font-serif",

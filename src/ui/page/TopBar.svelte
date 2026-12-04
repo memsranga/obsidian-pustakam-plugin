@@ -133,10 +133,16 @@
         {/if}
 
         {#if locked}
-            <span class="n-locked-badge" title="Page is locked">
+            <button
+                type="button"
+                class="n-locked-badge"
+                title="Unlock to edit"
+                aria-label="Unlock to edit"
+                onclick={onToggleLocked}
+            >
                 <span class="n-icon-xs" use:lucide={"lock"}></span>
                 <span>Locked</span>
-            </span>
+            </button>
         {/if}
 
         {#if isMarkdownPage && onToggleMode}
@@ -456,6 +462,10 @@
         font-size: 12px;
         color: var(--n-text-muted);
         background-color: var(--n-bg-hover);
+        height: auto;
+        border: 0;
+        box-shadow: none;
+        cursor: pointer;
     }
 
     .n-menu-anchor {

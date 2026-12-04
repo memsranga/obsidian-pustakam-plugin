@@ -238,6 +238,7 @@ describe("markdown serialization and note titles", () => {
             new Date("2026-12-02T10:00:00.000Z")
         );
         expect(md).toContain("tether: true");
+        expect(md).toContain("pustakam-locked: true");
         expect(md).toContain("pustakam-icon: lucide:scan-text");
         expect(md).toContain("source: https://example.com/focus");
         expect(md).toContain("author: Jane Doe");

@@ -310,6 +310,7 @@ export function articleToMarkdown(
 ): string {
     const frontmatterObj: Record<string, string | boolean> = {
         [FRONTMATTER_KEYS.tether]: true,
+        [FRONTMATTER_KEYS.locked]: true,
         [FRONTMATTER_KEYS.icon]: TETHER_DEFAULT_ICON,
         source: article.url,
     };
