@@ -84,6 +84,9 @@ export function parsePageMetaFromFrontmatter(
     const showProperties =
         typeof showPropertiesRaw === "boolean" ? showPropertiesRaw : undefined;
 
+    const tetherRaw = fm[FRONTMATTER_KEYS.tether];
+    const tether = typeof tetherRaw === "boolean" ? tetherRaw : undefined;
+
     return {
         icon,
         cover,
@@ -93,6 +96,7 @@ export function parsePageMetaFromFrontmatter(
         fullWidth,
         locked,
         showProperties,
+        tether,
     };
 }
 

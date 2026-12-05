@@ -35,6 +35,7 @@
     let pagesOpen = $state(true);
     let supportsPeek = $state(true);
     let isRootDragOver = $state(false);
+    let tetherEnabled = $state(false);
 
     let favoriteNodes = $derived(collectFavoriteNodes(tree));
     let displayedTree = $derived(tree);
@@ -74,6 +75,7 @@
         activePath = plugin.app.workspace.getActiveFile()?.path ?? null;
         expandedSet = new Set(plugin.settings.expandedPaths);
         supportsPeek = plugin.supportsPeekDrawers();
+        tetherEnabled = plugin.settings.enableTether;
     }
 
     $effect(() => {
@@ -97,7 +99,7 @@
         }
         expandedSet = next;
         plugin.settings.expandedPaths = [...next];
-        await plugin.saveSettings();
+        await plugin.saveSettings(false);
     }
 
     async function handleAddSubpage(node: PageTreeNode): Promise<void> {
@@ -114,7 +116,7 @@
         next.add(node.id);
         expandedSet = next;
         plugin.settings.expandedPaths = [...next];
-        await plugin.saveSettings();
+        await plugin.saveSettings(false);
         refresh();
         await plugin.openPath(child.path);
     }
@@ -191,7 +193,7 @@
             next.add(target.id);
             expandedSet = next;
             plugin.settings.expandedPaths = [...next];
-            await plugin.saveSettings();
+            await plugin.saveSettings(false);
         }
         refresh();
     }
@@ -237,6 +239,21 @@
             <span class="n-icon-sm n-nav-ico" use:lucide={"table-2"}></span>
             <span class="n-nav-label">New database</span>
         </button>
+        {#if tetherEnabled}
+            <button
+                type="button"
+                class="n-nav-item"
+                onclick={() =>
+                    plugin.openImportArticle({
+                        parentFile: null,
+                        defaultPlacement: "root",
+                    })}
+            >
+                <span class="n-icon-sm n-nav-ico" use:lucide={"file-down"}
+                ></span>
+                <span class="n-nav-label">Import article</span>
+            </button>
+        {/if}
     </div>
 
     <div

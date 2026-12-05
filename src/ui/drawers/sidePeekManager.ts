@@ -9,7 +9,10 @@ interface LeafPeekEntry {
     leaf: WorkspaceLeaf;
     containerEl: HTMLElement;
     hostEl: HTMLElement;
-    instance: Record<string, unknown>;
+    instance: {
+        refreshSettings?: () => void;
+        refreshFile?: (nextFile?: TFile) => void;
+    };
     file: TFile;
     mode: PeekMode;
 }
@@ -158,13 +161,16 @@ export class SidePeekManager {
                 },
                 onResize: (widthPx: number) => {
                     this.plugin.settings.sidePeekWidthPx = widthPx;
-                    void this.plugin.saveSettings();
                     const panel = hostEl.querySelector<HTMLElement>(
                         ".n-peek-panel.is-side"
                     );
                     if (panel) {
                         panel.style.width = `${widthPx}px`;
                     }
+                },
+                onResizeCommit: (widthPx: number) => {
+                    this.plugin.settings.sidePeekWidthPx = widthPx;
+                    void this.plugin.saveSettings(false);
                 },
                 onOpenFullPage: (newTab = false) => {
                     const targetPath = file.path;
@@ -179,7 +185,10 @@ export class SidePeekManager {
                     this.closeForLeaf(leaf);
                 },
             },
-        }) as Record<string, unknown>;
+        }) as unknown as {
+            refreshSettings?: () => void;
+            refreshFile?: (nextFile?: TFile) => void;
+        };
 
         this.entries.set(leaf, {
             leaf,
@@ -213,12 +222,26 @@ export class SidePeekManager {
         }
     }
 
+    refreshForFile(file: TFile, oldPath?: string): void {
+        for (const entry of this.entries.values()) {
+            if (
+                entry.file === file ||
+                entry.file.path === file.path ||
+                (oldPath && entry.file.path === oldPath)
+            ) {
+                entry.file = file;
+                entry.instance.refreshFile?.(file);
+            }
+        }
+    }
+
     syncSettings(): void {
         if (!this.plugin.supportsPeekDrawers()) {
             this.close();
             return;
         }
         for (const entry of this.entries.values()) {
+            entry.instance.refreshSettings?.();
             if (entry.mode !== "side") continue;
             const panel = entry.hostEl.querySelector<HTMLElement>(
                 ".n-peek-panel.is-side"
@@ -232,6 +255,40 @@ export class SidePeekManager {
             );
             panel.style.width = `${clampedWidth}px`;
         }
+    }
+
+    getActiveFile(target?: Node | null): TFile | null {
+        if (target) {
+            for (const entry of this.entries.values()) {
+                if (
+                    entry.hostEl.isConnected &&
+                    entry.hostEl.getClientRects().length > 0 &&
+                    entry.hostEl.contains(target)
+                ) {
+                    return entry.file;
+                }
+            }
+            const doc = target.ownerDocument ?? activeDocument;
+            const isNeutralTarget =
+                target === doc ||
+                target === doc.body ||
+                target === doc.documentElement;
+            if (!isNeutralTarget) {
+                return null;
+            }
+        }
+        const activeLeaf = this.plugin.app.workspace.getMostRecentLeaf();
+        if (activeLeaf) {
+            const entry = this.entries.get(activeLeaf);
+            if (
+                entry &&
+                entry.hostEl.isConnected &&
+                entry.hostEl.getClientRects().length > 0
+            ) {
+                return entry.file;
+            }
+        }
+        return null;
     }
 
     close(): void {

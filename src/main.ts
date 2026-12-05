@@ -1,4 +1,4 @@
-import { Plugin, TFile, type WorkspaceLeaf } from "obsidian";
+import { Notice, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
 import { registerPustakamCommands } from "src/commands";
 import {
     DATABASE_VIEW_CONFIG,
@@ -9,6 +9,13 @@ import { DatabaseService } from "src/database/databaseService";
 import { createEmptyLinePlaceholderExtension } from "src/editor/emptyLinePlaceholder";
 import { PustakamSlashSuggest } from "src/editor/slashSuggest";
 import { FolderNoteService } from "src/nesting/folderNoteService";
+import {
+    applyFrontmatterChanges,
+    diffFrontmatter,
+    FrontmatterHistory,
+    snapshotFrontmatter,
+    type FrontmatterKeyChange,
+} from "src/page/frontmatterHistory";
 import { PageEnhancer } from "src/page/pageEnhancer";
 import { PustakamSettingTab } from "src/setting/settings";
 import {
@@ -16,25 +23,50 @@ import {
     getThemeDescriptor,
     resolveSlashCommandsEnabled,
 } from "src/themes/themeRegistry";
-import type { PustakamSettings } from "src/types";
+import type {
+    DatabasePropertyType,
+    PillColorName,
+    PustakamSettings,
+} from "src/types";
 import { PustakamDatabaseView } from "src/ui/database/databaseView";
 import { InlineDatabaseChild } from "src/ui/database/inlineDatabaseChild";
 import { SidePeekManager } from "src/ui/drawers/sidePeekManager";
+import type { ImportPlacement } from "src/ingest/importService";
+import { ImportArticleModal } from "src/ui/modals/ImportArticleModal";
 import { QuickFindModal } from "src/ui/modals/QuickFindModal";
+import { FocusReaderManager } from "src/ui/reader/FocusReaderManager";
+import {
+    isSidebarLeaf,
+    partitionSidebarLeaves,
+    type SidebarLeafCandidate,
+} from "src/ui/sidebar/sidebarLeaves";
 import { PustakamSidebarView } from "src/ui/sidebar/sidebarView";
+import { PluginReactiveState } from "src/ui/state/pluginState";
 
 export default class PustakamPlugin extends Plugin {
     settings: PustakamSettings = { ...DEFAULT_SETTINGS };
+    uiState = new PluginReactiveState();
+    frontmatterHistory = new FrontmatterHistory();
     folderNoteService!: FolderNoteService;
     databaseService!: DatabaseService;
     pageEnhancer!: PageEnhancer;
     sidePeekManager!: SidePeekManager;
+    focusReaderManager!: FocusReaderManager;
 
     private sidebarRefreshTimer: number | null = null;
+    private startupSidebarRaf: number | null = null;
+    private sidebarActivationPromise: Promise<void> | null = null;
+    private deduplicatingSidebar = false;
+    private unloaded = false;
     private convertingLeaves = new WeakSet<WorkspaceLeaf>();
     private themedDocuments = new Set<Document>();
+    private undoKeyListeners = new Map<
+        Document,
+        (event: KeyboardEvent) => void
+    >();
 
     async onload(): Promise<void> {
+        this.unloaded = false;
         await this.loadSettings();
 
         this.folderNoteService = new FolderNoteService(
@@ -44,6 +76,7 @@ export default class PustakamPlugin extends Plugin {
         this.databaseService = new DatabaseService(this.app);
         this.pageEnhancer = new PageEnhancer(this);
         this.sidePeekManager = new SidePeekManager(this);
+        this.focusReaderManager = new FocusReaderManager(this);
 
         this.applyThemeSettings();
 
@@ -154,6 +187,7 @@ export default class PustakamPlugin extends Plugin {
 
         this.registerEvent(
             this.app.workspace.on("layout-change", () => {
+                this.deduplicateSidebarLeaves();
                 this.sidePeekManager.pruneClosedLeaves();
                 this.interceptOpenBaseLeaves();
                 this.pageEnhancer.enhanceAllLeaves();
@@ -169,7 +203,9 @@ export default class PustakamPlugin extends Plugin {
         );
 
         this.registerEvent(
-            this.app.vault.on("delete", () => {
+            this.app.vault.on("delete", (file) => {
+                this.frontmatterHistory.clearPath(file.path);
+                this.uiState.clearFile(file.path);
                 this.scheduleSidebarRefresh();
                 this.reloadOpenDatabases();
             })
@@ -178,17 +214,30 @@ export default class PustakamPlugin extends Plugin {
         this.registerEvent(
             this.app.vault.on("rename", (file, oldPath) => {
                 void this.migrateTrackedPath(oldPath, file.path);
+                this.frontmatterHistory.migratePath(oldPath, file.path);
+                this.uiState.migrateFilePath(oldPath, file.path);
                 this.scheduleSidebarRefresh();
                 this.reloadOpenDatabases();
                 if (file instanceof TFile) {
                     this.pageEnhancer.enhanceFileLeaves(file);
+                    this.sidePeekManager.refreshForFile(file, oldPath);
+                }
+            })
+        );
+
+        this.registerEvent(
+            this.app.workspace.on("editor-change", (_editor, info) => {
+                if (info.file) {
+                    this.frontmatterHistory.recordBodyEdit(info.file.path);
                 }
             })
         );
 
         this.registerEvent(
             this.app.metadataCache.on("changed", (file) => {
+                this.uiState.notifyFile(file.path);
                 this.pageEnhancer.enhanceFileLeaves(file);
+                this.sidePeekManager.refreshForFile(file);
                 this.reloadOpenDatabases();
                 this.scheduleSidebarRefresh();
             })
@@ -202,27 +251,42 @@ export default class PustakamPlugin extends Plugin {
 
         this.registerEvent(
             this.app.workspace.on("window-close", (_win, domWin) => {
+                this.focusReaderManager.closeForDocument(domWin.document);
+                this.detachUndoListener(domWin.document);
                 this.themedDocuments.delete(domWin.document);
             })
         );
 
         this.app.workspace.onLayoutReady(() => {
+            if (this.unloaded) return;
             this.interceptOpenBaseLeaves();
             this.pageEnhancer.enhanceAllLeaves();
+            this.deduplicateSidebarLeaves();
             if (this.settings.showSidebarOnStartup) {
-                void this.activateSidebarView();
+                this.startupSidebarRaf = window.requestAnimationFrame(() => {
+                    this.startupSidebarRaf = null;
+                    if (this.unloaded) return;
+                    void this.activateSidebarView();
+                });
             }
         });
     }
 
     onunload(): void {
+        this.unloaded = true;
+        if (this.startupSidebarRaf !== null) {
+            window.cancelAnimationFrame(this.startupSidebarRaf);
+            this.startupSidebarRaf = null;
+        }
         if (this.sidebarRefreshTimer !== null) {
             window.clearTimeout(this.sidebarRefreshTimer);
             this.sidebarRefreshTimer = null;
         }
+        this.focusReaderManager.close();
         this.sidePeekManager.close();
         this.pageEnhancer.cleanupAll();
         for (const doc of this.themedDocuments) {
+            this.detachUndoListener(doc);
             doc.body?.removeClass(
                 "pustakam-theme",
                 "pustakam-hide-ribbon",
@@ -231,6 +295,9 @@ export default class PustakamPlugin extends Plugin {
                 ...getAllThemeBodyClasses()
             );
             doc.documentElement?.style.removeProperty("--pustakam-page-width");
+        }
+        for (const doc of [...this.undoKeyListeners.keys()]) {
+            this.detachUndoListener(doc);
         }
         this.themedDocuments.clear();
     }
@@ -252,10 +319,15 @@ export default class PustakamPlugin extends Plugin {
         this.settings = Object.assign({}, DEFAULT_SETTINGS, saved ?? {}, {
             slashCommandsByTheme,
         });
+        this.uiState.settings.notify();
+        this.uiState.favorites.notify();
     }
 
-    async saveSettings(): Promise<void> {
+    async saveSettings(notifyUi = true): Promise<void> {
         await this.saveData(this.settings);
+        if (notifyUi) {
+            this.uiState.settings.notify();
+        }
     }
 
     supportsPeekDrawers(): boolean {
@@ -270,7 +342,136 @@ export default class PustakamPlugin extends Plugin {
     registerThemedDocument(doc: Document | null | undefined): void {
         if (!doc) return;
         this.themedDocuments.add(doc);
+        this.attachUndoListener(doc);
         this.applyThemeToDocument(doc);
+    }
+
+    private attachUndoListener(doc: Document): void {
+        if (this.undoKeyListeners.has(doc)) return;
+        const handler = (event: KeyboardEvent) => {
+            this.handleUndoKeydown(event);
+        };
+        doc.addEventListener("keydown", handler, true);
+        this.undoKeyListeners.set(doc, handler);
+    }
+
+    private detachUndoListener(doc: Document): void {
+        const handler = this.undoKeyListeners.get(doc);
+        if (!handler) return;
+        doc.removeEventListener("keydown", handler, true);
+        this.undoKeyListeners.delete(doc);
+    }
+
+    private handleUndoKeydown(event: KeyboardEvent): void {
+        const mod = event.metaKey || event.ctrlKey;
+        if (!mod || event.altKey) return;
+        const key = event.key.toLowerCase();
+        const isUndo = key === "z" && !event.shiftKey;
+        const isRedo =
+            (key === "z" && event.shiftKey) ||
+            (event.ctrlKey && !event.metaKey && key === "y");
+        if (!isUndo && !isRedo) return;
+
+        const target = event.target as Node | null;
+        const focusInEditorBody =
+            target !== null &&
+            target.instanceOf(Element) &&
+            Boolean(target.closest(".cm-content"));
+
+        if (target && target.instanceOf(Element)) {
+            if (target.closest(".modal-container")) {
+                return;
+            }
+        }
+        if (target && target.instanceOf(HTMLElement)) {
+            const tag = target.tagName;
+            if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+                return;
+            }
+            if (target.isContentEditable && !focusInEditorBody) {
+                return;
+            }
+        }
+
+        const activeFile =
+            this.sidePeekManager.getActiveFile(target) ??
+            this.app.workspace.getActiveFile();
+        if (!(activeFile instanceof TFile) || activeFile.extension !== "md") {
+            return;
+        }
+
+        if (
+            isUndo &&
+            this.frontmatterHistory.canUndo(activeFile.path, focusInEditorBody)
+        ) {
+            event.preventDefault();
+            event.stopPropagation();
+            void this.applyFrontmatterUndoRedo(activeFile, "undo");
+        } else if (
+            isRedo &&
+            this.frontmatterHistory.canRedo(activeFile.path, focusInEditorBody)
+        ) {
+            event.preventDefault();
+            event.stopPropagation();
+            void this.applyFrontmatterUndoRedo(activeFile, "redo");
+        }
+    }
+
+    private async applyFrontmatterUndoRedo(
+        file: TFile,
+        direction: "undo" | "redo"
+    ): Promise<void> {
+        const entry =
+            direction === "undo"
+                ? this.frontmatterHistory.popUndo(file.path)
+                : this.frontmatterHistory.popRedo(file.path);
+        if (!entry) return;
+
+        try {
+            await this.app.fileManager.processFrontMatter(
+                file,
+                (fm: Record<string, unknown>) => {
+                    applyFrontmatterChanges(fm, entry.changes, direction);
+                }
+            );
+        } catch {
+            this.frontmatterHistory.restorePopped(file.path, direction, entry);
+            new Notice("Could not update frontmatter.");
+            return;
+        }
+        this.uiState.notifyFile(file.path);
+        this.pageEnhancer.enhanceFileLeaves(file);
+        this.sidePeekManager.refreshForFile(file);
+        this.refreshSidebar();
+        new Notice(
+            direction === "undo"
+                ? `Undid ${entry.label}`
+                : `Redid ${entry.label}`
+        );
+    }
+
+    async mutateFrontmatter(
+        file: TFile,
+        mutator: (fm: Record<string, unknown>) => void,
+        label = "property change"
+    ): Promise<void> {
+        let changes: FrontmatterKeyChange[] = [];
+        await this.app.fileManager.processFrontMatter(
+            file,
+            (fm: Record<string, unknown>) => {
+                const before = snapshotFrontmatter(fm);
+                mutator(fm);
+                const after = snapshotFrontmatter(fm);
+                changes = diffFrontmatter(before, after);
+            }
+        );
+        if (changes.length > 0) {
+            this.frontmatterHistory.push(file.path, changes, label);
+        }
+        this.uiState.notifyFile(file.path);
+        this.pageEnhancer.enhanceFileLeaves(file);
+        this.sidePeekManager.refreshForFile(file);
+        this.refreshSidebar();
     }
 
     private applyThemeToDocument(doc: Document): void {
@@ -309,10 +510,15 @@ export default class PustakamPlugin extends Plugin {
 
     applyThemeSettings(): void {
         const rootDoc = this.app.workspace.containerEl.ownerDocument;
-        if (rootDoc) this.themedDocuments.add(rootDoc);
+        if (rootDoc) {
+            this.themedDocuments.add(rootDoc);
+            this.attachUndoListener(rootDoc);
+        }
         this.themedDocuments.add(activeDocument);
+        this.attachUndoListener(activeDocument);
         for (const doc of [...this.themedDocuments]) {
             if (!doc.defaultView || doc.defaultView.closed) {
+                this.detachUndoListener(doc);
                 this.themedDocuments.delete(doc);
                 continue;
             }
@@ -320,25 +526,119 @@ export default class PustakamPlugin extends Plugin {
         }
     }
 
-    async activateSidebarView(): Promise<void> {
-        const existing = this.app.workspace.getLeavesOfType(
-            SIDEBAR_VIEW_CONFIG.type
-        );
-        if (existing.length > 0 && existing[0]) {
-            await this.app.workspace.revealLeaf(existing[0]);
-            return;
+    deduplicateSidebarLeaves(): WorkspaceLeaf | null {
+        if (this.deduplicatingSidebar) {
+            return (
+                this.app.workspace.getLeavesOfType(
+                    SIDEBAR_VIEW_CONFIG.type
+                )[0] ?? null
+            );
         }
-        const leaf = this.app.workspace.getLeftLeaf(false);
-        if (!leaf) return;
-        await leaf.setViewState({
-            type: SIDEBAR_VIEW_CONFIG.type,
-            active: true,
+        const seen = new Set<WorkspaceLeaf>(
+            this.app.workspace.getLeavesOfType(SIDEBAR_VIEW_CONFIG.type)
+        );
+        this.app.workspace.iterateAllLeaves((leaf) => {
+            if (isSidebarLeaf(leaf)) {
+                seen.add(leaf);
+            }
         });
-        await this.app.workspace.revealLeaf(leaf);
+        if (seen.size === 0) return null;
+
+        const leftSplit = this.app.workspace.leftSplit;
+        const candidates: SidebarLeafCandidate[] = [...seen].map((leaf) => ({
+            leaf,
+            isInLeftSplit: leaf.getRoot() === leftSplit,
+            isDeferred: Boolean(leaf.isDeferred),
+            isLiveInstance: leaf.view instanceof PustakamSidebarView,
+        }));
+
+        const { keep, duplicates } = partitionSidebarLeaves(candidates);
+        if (duplicates.length > 0) {
+            this.deduplicatingSidebar = true;
+            try {
+                for (const dup of duplicates) {
+                    dup.detach();
+                }
+            } finally {
+                this.deduplicatingSidebar = false;
+            }
+        }
+        return keep;
+    }
+
+    async activateSidebarView(): Promise<void> {
+        if (this.sidebarActivationPromise) {
+            return this.sidebarActivationPromise;
+        }
+        const task = (async () => {
+            if (this.unloaded) return;
+            const existing = this.deduplicateSidebarLeaves();
+            if (existing) {
+                if (existing.isDeferred) {
+                    await existing.loadIfDeferred();
+                }
+                if (this.unloaded) return;
+                if (!(existing.view instanceof PustakamSidebarView)) {
+                    await existing.setViewState({
+                        type: SIDEBAR_VIEW_CONFIG.type,
+                        active: true,
+                    });
+                }
+                if (this.unloaded) return;
+                await this.app.workspace.revealLeaf(existing);
+                return;
+            }
+            const leaf = this.app.workspace.getLeftLeaf(false);
+            if (!leaf || this.unloaded) return;
+            await leaf.setViewState({
+                type: SIDEBAR_VIEW_CONFIG.type,
+                active: true,
+            });
+            if (this.unloaded) return;
+            const kept = this.deduplicateSidebarLeaves() ?? leaf;
+            await this.app.workspace.revealLeaf(kept);
+        })();
+        this.sidebarActivationPromise = task;
+        try {
+            await task;
+        } finally {
+            if (this.sidebarActivationPromise === task) {
+                this.sidebarActivationPromise = null;
+            }
+        }
     }
 
     openQuickFind(): void {
         new QuickFindModal(this).open();
+    }
+
+    openImportArticle(options?: {
+        parentFile?: TFile | null;
+        defaultPlacement?: ImportPlacement;
+        openTargetInWorkspace?: boolean;
+        onImported?: (result: {
+            file: TFile;
+            placement: ImportPlacement;
+        }) => void;
+    }): void {
+        if (!this.settings.enableTether) return;
+        const active = this.app.workspace.getActiveFile();
+        const fallbackParent =
+            active instanceof TFile && active.extension === "md"
+                ? active
+                : null;
+        const parentFile =
+            options?.parentFile !== undefined
+                ? options.parentFile
+                : fallbackParent;
+        const defaultPlacement =
+            options?.defaultPlacement ?? (parentFile ? "subpage" : "root");
+        new ImportArticleModal(this, {
+            parentFile,
+            defaultPlacement,
+            openTargetInWorkspace: options?.openTargetInWorkspace ?? true,
+            ...(options?.onImported && { onImported: options.onImported }),
+        }).open();
     }
 
     async openFileInLeaf(leaf: WorkspaceLeaf, target: TFile): Promise<void> {
@@ -367,7 +667,116 @@ export default class PustakamPlugin extends Plugin {
         await this.openFileInLeaf(leaf, target);
     }
 
+    async setPropertyOptionColor(
+        propertyKey: string,
+        option: string,
+        color: PillColorName
+    ): Promise<void> {
+        const current = this.settings.propertyOptionColors ?? {};
+        this.settings.propertyOptionColors = {
+            ...current,
+            [propertyKey]: {
+                ...(current[propertyKey] ?? {}),
+                [option]: color,
+            },
+        };
+        await this.saveSettings();
+    }
+
+    async renamePropertyOptionColor(
+        propertyKey: string,
+        oldOption: string,
+        newOption: string
+    ): Promise<void> {
+        const current = this.settings.propertyOptionColors ?? {};
+        const map = { ...(current[propertyKey] ?? {}) };
+        if (oldOption in map) {
+            const color = map[oldOption];
+            delete map[oldOption];
+            if (color) map[newOption] = color;
+            this.settings.propertyOptionColors = {
+                ...current,
+                [propertyKey]: map,
+            };
+            await this.saveSettings();
+        }
+    }
+
+    async deletePropertyOptionColor(
+        propertyKey: string,
+        option: string
+    ): Promise<void> {
+        const current = this.settings.propertyOptionColors ?? {};
+        const map = { ...(current[propertyKey] ?? {}) };
+        if (option in map) {
+            delete map[option];
+            this.settings.propertyOptionColors = {
+                ...current,
+                [propertyKey]: map,
+            };
+            await this.saveSettings();
+        }
+    }
+
+    async setPropertyOptionOrder(
+        propertyKey: string,
+        order: string[]
+    ): Promise<void> {
+        const current = this.settings.propertyOptionOrder ?? {};
+        this.settings.propertyOptionOrder = {
+            ...current,
+            [propertyKey]: [...order],
+        };
+        await this.saveSettings();
+    }
+
+    async renamePropertyOptionOrder(
+        propertyKey: string,
+        oldOption: string,
+        newOption: string
+    ): Promise<void> {
+        const current = this.settings.propertyOptionOrder ?? {};
+        const existing = current[propertyKey];
+        if (!existing || !existing.includes(oldOption)) return;
+        const next = Array.from(
+            new Set(existing.map((o) => (o === oldOption ? newOption : o)))
+        );
+        this.settings.propertyOptionOrder = {
+            ...current,
+            [propertyKey]: next,
+        };
+        await this.saveSettings();
+    }
+
+    async deletePropertyOptionOrder(
+        propertyKey: string,
+        option: string
+    ): Promise<void> {
+        const current = this.settings.propertyOptionOrder ?? {};
+        const existing = current[propertyKey];
+        if (!existing || !existing.includes(option)) return;
+        this.settings.propertyOptionOrder = {
+            ...current,
+            [propertyKey]: existing.filter((o) => o !== option),
+        };
+        await this.saveSettings();
+    }
+
+    async setPropertyType(
+        propertyKey: string,
+        type: DatabasePropertyType
+    ): Promise<void> {
+        const current = this.settings.propertyTypes ?? {};
+        if (current[propertyKey] === type) return;
+        this.settings.propertyTypes = {
+            ...current,
+            [propertyKey]: type,
+        };
+        await this.saveSettings();
+    }
+
     isFavorite(path: string): boolean {
+        this.uiState.favorites.track();
         return this.settings.favorites.includes(path);
     }
 
@@ -376,7 +785,8 @@ export default class PustakamPlugin extends Plugin {
         this.settings.favorites = exists
             ? this.settings.favorites.filter((p) => p !== path)
             : [path, ...this.settings.favorites];
-        await this.saveSettings();
+        this.uiState.favorites.notify();
+        await this.saveSettings(false);
         this.refreshSidebar();
         this.pageEnhancer.enhanceAllLeaves();
     }
@@ -396,7 +806,8 @@ export default class PustakamPlugin extends Plugin {
         this.settings.expandedPaths = replaceIn(this.settings.expandedPaths);
         this.settings.recentPaths = replaceIn(this.settings.recentPaths);
         if (changed) {
-            await this.saveSettings();
+            this.uiState.favorites.notify();
+            await this.saveSettings(false);
         }
     }
 
@@ -412,7 +823,7 @@ export default class PustakamPlugin extends Plugin {
             return;
         }
         this.settings.recentPaths = next;
-        await this.saveSettings();
+        await this.saveSettings(false);
     }
 
     refreshSidebar(): void {
@@ -426,10 +837,17 @@ export default class PustakamPlugin extends Plugin {
     }
 
     refreshPageLeaf(file: TFile): void {
+        this.uiState.notifyFile(file.path);
         this.pageEnhancer.enhanceFileLeaves(file);
     }
 
     refreshAllViews(): void {
+        if (!this.settings.enableTether) {
+            this.focusReaderManager.close();
+        }
+        this.uiState.settings.notify();
+        this.uiState.favorites.notify();
+        this.uiState.notifyAllFiles();
         this.interceptOpenBaseLeaves();
         this.pageEnhancer.enhanceAllLeaves();
         this.refreshSidebar();
@@ -447,7 +865,7 @@ export default class PustakamPlugin extends Plugin {
         }, 120);
     }
 
-    private reloadOpenDatabases(): void {
+    reloadOpenDatabases(): void {
         for (const leaf of this.app.workspace.getLeavesOfType(
             DATABASE_VIEW_CONFIG.type
         )) {

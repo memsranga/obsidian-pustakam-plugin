@@ -299,6 +299,17 @@ export class PustakamSettingTab extends PluginSettingTab {
             },
             {
                 type: "group",
+                heading: "Tether reading mode",
+                items: [
+                    this.toggle(
+                        "Enable Tether",
+                        "enableTether",
+                        "Show focus read mode, article import, and Tether page indicators."
+                    ),
+                ],
+            },
+            {
+                type: "group",
                 heading: "Reset",
                 items: [
                     {

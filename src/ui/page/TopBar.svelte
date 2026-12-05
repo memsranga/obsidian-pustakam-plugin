@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { BreadcrumbItem, PageFont } from "src/types";
     import { lucide } from "src/ui/actions/lucideIcon";
-    import { stopClick } from "src/ui/actions/stopClick";
+    import Popover from "src/ui/components/Popover.svelte";
     import PageStylePopover from "src/ui/popups/PageStylePopover.svelte";
 
     interface Props {
@@ -14,14 +14,16 @@
         fullWidth?: boolean;
         showProperties?: boolean;
         locked?: boolean;
+        isTether?: boolean;
         wordCount?: number;
         lastEditedText?: string;
         onNavigateBack: () => void;
         onNavigateForward: () => void;
         onOpenBreadcrumb: (item: BreadcrumbItem, newTab?: boolean) => void;
         onToggleFavorite: () => void;
-        onCopyLink?: () => void;
         onToggleMode?: () => void;
+        onOpenFocusRead?: () => void;
+        onImportArticle?: () => void;
         onOpenSidePeek?: () => void;
         onFontChange?: (font: PageFont) => void;
         onToggleSmallText?: () => void;
@@ -43,14 +45,16 @@
         fullWidth = false,
         showProperties = true,
         locked = false,
+        isTether = false,
         wordCount = 0,
         lastEditedText = "",
         onNavigateBack,
         onNavigateForward,
         onOpenBreadcrumb,
         onToggleFavorite,
-        onCopyLink,
         onToggleMode,
+        onOpenFocusRead,
+        onImportArticle,
         onOpenSidePeek,
         onFontChange,
         onToggleSmallText,
@@ -63,15 +67,8 @@
     }: Props = $props();
 
     let styleMenuOpen = $state(false);
-
-    function handleWindowClick(): void {
-        if (styleMenuOpen) {
-            styleMenuOpen = false;
-        }
-    }
+    let menuBtnEl = $state<HTMLButtonElement | null>(null);
 </script>
-
-<svelte:window onclick={handleWindowClick} />
 
 <div class="n-topbar pustakam-scope">
     <div class="n-topbar-left">
@@ -129,11 +126,29 @@
             <span class="n-edited-meta">Edited {lastEditedText}</span>
         {/if}
 
+        {#if isTether && onOpenFocusRead}
+            <button
+                type="button"
+                class="n-tether-badge"
+                title="Open in focus read"
+                onclick={onOpenFocusRead}
+            >
+                <span class="n-icon-xs" use:lucide={"scan-text"}></span>
+                <span>Tether</span>
+            </button>
+        {/if}
+
         {#if locked}
-            <span class="n-locked-badge" title="Page is locked">
+            <button
+                type="button"
+                class="n-locked-badge"
+                title="Unlock to edit"
+                aria-label="Unlock to edit"
+                onclick={onToggleLocked}
+            >
                 <span class="n-icon-xs" use:lucide={"lock"}></span>
                 <span>Locked</span>
-            </span>
+            </button>
         {/if}
 
         {#if isMarkdownPage && onToggleMode}
@@ -152,6 +167,28 @@
             </button>
         {/if}
 
+        {#if isMarkdownPage && onOpenFocusRead}
+            <button
+                type="button"
+                class="n-topbar-icon-btn"
+                title="Focus read"
+                onclick={onOpenFocusRead}
+            >
+                <span class="n-icon-sm" use:lucide={"scan-text"}></span>
+            </button>
+        {/if}
+
+        {#if isMarkdownPage && onImportArticle}
+            <button
+                type="button"
+                class="n-topbar-icon-btn"
+                title="Import article"
+                onclick={onImportArticle}
+            >
+                <span class="n-icon-sm" use:lucide={"file-down"}></span>
+            </button>
+        {/if}
+
         {#if isMarkdownPage && onOpenSidePeek}
             <button
                 type="button"
@@ -160,17 +197,6 @@
                 onclick={onOpenSidePeek}
             >
                 <span class="n-icon-sm" use:lucide={"panel-right-open"}></span>
-            </button>
-        {/if}
-
-        {#if onCopyLink}
-            <button
-                type="button"
-                class="n-topbar-icon-btn"
-                title="Copy link"
-                onclick={onCopyLink}
-            >
-                <span class="n-icon-sm" use:lucide={"link"}></span>
             </button>
         {/if}
 
@@ -187,66 +213,69 @@
         {#if isMarkdownPage}
             <div class="n-menu-anchor">
                 <button
+                    bind:this={menuBtnEl}
                     type="button"
                     class="n-topbar-icon-btn"
                     class:is-open={styleMenuOpen}
                     title="Page style & options"
-                    onclick={(e) => {
-                        e.stopPropagation();
-                        styleMenuOpen = !styleMenuOpen;
-                    }}
+                    onclick={() => (styleMenuOpen = !styleMenuOpen)}
                 >
                     <span class="n-icon-sm" use:lucide={"more-horizontal"}
                     ></span>
                 </button>
 
-                {#if styleMenuOpen}
-                    <div class="n-popover-pos">
-                        <PageStylePopover
-                            {font}
-                            {smallText}
-                            {fullWidth}
-                            {showProperties}
-                            {locked}
-                            {wordCount}
-                            {lastEditedText}
-                            onFontChange={(f: PageFont) => onFontChange?.(f)}
-                            onToggleSmallText={() => onToggleSmallText?.()}
-                            onToggleFullWidth={() => onToggleFullWidth?.()}
-                            onToggleShowProperties={() =>
-                                onToggleShowProperties?.()}
-                            onToggleLocked={() => onToggleLocked?.()}
-                            onAddSubpage={() => onAddSubpage?.()}
-                            onDuplicate={() => onDuplicate?.()}
-                            onDelete={() => onDelete?.()}
-                            onClose={() => (styleMenuOpen = false)}
-                        />
-                    </div>
-                {/if}
+                <Popover
+                    open={styleMenuOpen}
+                    anchor={menuBtnEl}
+                    align="end"
+                    role="menu"
+                    ariaLabel="Page style and options"
+                    onClose={() => (styleMenuOpen = false)}
+                >
+                    <PageStylePopover
+                        {font}
+                        {smallText}
+                        {fullWidth}
+                        {showProperties}
+                        {locked}
+                        {wordCount}
+                        {lastEditedText}
+                        onFontChange={(f: PageFont) => onFontChange?.(f)}
+                        onToggleSmallText={() => onToggleSmallText?.()}
+                        onToggleFullWidth={() => onToggleFullWidth?.()}
+                        onToggleShowProperties={() =>
+                            onToggleShowProperties?.()}
+                        onToggleLocked={() => onToggleLocked?.()}
+                        onAddSubpage={() => onAddSubpage?.()}
+                        onDuplicate={() => onDuplicate?.()}
+                        onDelete={() => onDelete?.()}
+                        onClose={() => (styleMenuOpen = false)}
+                    />
+                </Popover>
             </div>
         {:else if onDuplicate || onDelete}
             <div class="n-menu-anchor">
                 <button
+                    bind:this={menuBtnEl}
                     type="button"
                     class="n-topbar-icon-btn"
                     class:is-open={styleMenuOpen}
                     title="Database options"
-                    onclick={(e) => {
-                        e.stopPropagation();
-                        styleMenuOpen = !styleMenuOpen;
-                    }}
+                    onclick={() => (styleMenuOpen = !styleMenuOpen)}
                 >
                     <span class="n-icon-sm" use:lucide={"more-horizontal"}
                     ></span>
                 </button>
 
-                {#if styleMenuOpen}
-                    <div
-                        class="n-popover-pos pustakam-popover n-db-actions-pop"
-                        role="menu"
-                        tabindex="-1"
-                        use:stopClick
-                    >
+                <Popover
+                    open={styleMenuOpen}
+                    anchor={menuBtnEl}
+                    align="end"
+                    role="menu"
+                    ariaLabel="Database options"
+                    onClose={() => (styleMenuOpen = false)}
+                >
+                    <div class="n-db-actions-pop">
                         {#if onDuplicate}
                             <button
                                 type="button"
@@ -276,7 +305,7 @@
                             </button>
                         {/if}
                     </div>
-                {/if}
+                </Popover>
             </div>
         {/if}
     </div>
@@ -425,6 +454,28 @@
         user-select: none;
     }
 
+    .n-tether-badge {
+        appearance: none;
+        border: none;
+        box-shadow: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 8px;
+        margin-right: 4px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--n-pill-green-fg);
+        background-color: var(--n-pill-green-bg);
+        cursor: pointer;
+    }
+
+    .n-tether-badge:hover {
+        filter: brightness(0.95);
+    }
+
     .n-locked-badge {
         display: inline-flex;
         align-items: center;
@@ -435,17 +486,14 @@
         font-size: 12px;
         color: var(--n-text-muted);
         background-color: var(--n-bg-hover);
+        height: auto;
+        border: 0;
+        box-shadow: none;
+        cursor: pointer;
     }
 
     .n-menu-anchor {
         position: relative;
-    }
-
-    .n-popover-pos {
-        position: absolute;
-        top: calc(100% + 6px);
-        right: 0;
-        z-index: 80;
     }
 
     .n-db-actions-pop {

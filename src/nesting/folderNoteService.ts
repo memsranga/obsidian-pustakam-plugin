@@ -224,7 +224,7 @@ export class FolderNoteService {
     async createSubpage(
         target: TFile | TFolder | null,
         title = "Untitled"
-    ): Promise<{ child: TFile; parentFolderPath: string }> {
+    ): Promise<{ child: TFile; parentFolderPath: string; parent?: TFile }> {
         if (!target) {
             const child = await this.createPage("", title);
             return { child, parentFolderPath: "" };
@@ -245,7 +245,7 @@ export class FolderNoteService {
                     fm.base = `[[${target.name}]]`;
                 }
             );
-            return { child, parentFolderPath: folderPath };
+            return { child, parentFolderPath: folderPath, parent: target };
         }
 
         const promoted = await this.promoteToFolderNote(target);
@@ -254,7 +254,7 @@ export class FolderNoteService {
                 ? promoted.parent.path
                 : "";
         const child = await this.createPage(folderPath, title);
-        return { child, parentFolderPath: folderPath };
+        return { child, parentFolderPath: folderPath, parent: promoted };
     }
 
     async createDatabase(

@@ -43,3 +43,35 @@ export class TFolder extends TAbstractFile {
 }
 
 export function setIcon(_el: HTMLElement, _iconId: string): void {}
+
+export function normalizePath(p: string): string {
+    return p.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+}
+
+export class Component {
+    load(): void {}
+    unload(): void {}
+    addChild<T>(child: T): T {
+        return child;
+    }
+}
+
+export class Menu {
+    addItem(_cb: (item: unknown) => void): this {
+        return this;
+    }
+    addSeparator(): this {
+        return this;
+    }
+    showAtMouseEvent(_event: MouseEvent): this {
+        return this;
+    }
+}
+
+export async function requestUrl(): Promise<{
+    status: number;
+    headers: Record<string, string>;
+    arrayBuffer: ArrayBuffer;
+}> {
+    return { status: 200, headers: {}, arrayBuffer: new ArrayBuffer(0) };
+}

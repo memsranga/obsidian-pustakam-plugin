@@ -7,7 +7,6 @@
     } from "src/database/propertyTypes";
     import type { DatabaseRow, ResolvedPropertyColumn } from "src/types";
     import { lucide } from "src/ui/actions/lucideIcon";
-    import { stopClick } from "src/ui/actions/stopClick";
 
     interface Props {
         columns: ResolvedPropertyColumn[];
@@ -58,10 +57,11 @@
                 {#each trailingColumns as col (col.key)}
                     {@const val = row.properties[col.key]}
                     {#if col.type === "checkbox"}
-                        <span class="n-list-check" use:stopClick>
+                        <span class="n-list-check">
                             <input
                                 type="checkbox"
                                 checked={Boolean(val)}
+                                onclick={(e) => e.stopPropagation()}
                                 onchange={() =>
                                     onToggleCheckbox(row, col.key, !val)}
                             />

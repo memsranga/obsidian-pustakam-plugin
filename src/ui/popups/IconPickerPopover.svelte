@@ -2,7 +2,6 @@
     import { EMOJI_GROUPS, LUCIDE_ICON_CHOICES } from "src/constants";
     import type { PageIcon } from "src/types";
     import { lucide } from "src/ui/actions/lucideIcon";
-    import { stopClick } from "src/ui/actions/stopClick";
 
     interface Props {
         currentIcon?: PageIcon;
@@ -39,13 +38,7 @@
     }
 </script>
 
-<div
-    class="pustakam-popover n-icon-picker"
-    role="dialog"
-    tabindex="-1"
-    aria-label="Choose icon"
-    use:stopClick
->
+<div class="n-icon-picker">
     <div class="n-picker-tabs">
         <button
             type="button"

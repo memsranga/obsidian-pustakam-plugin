@@ -1,6 +1,5 @@
 <script lang="ts">
     import { COVER_PRESETS } from "src/constants";
-    import { stopClick } from "src/ui/actions/stopClick";
 
     interface Props {
         currentCover?: string;
@@ -31,13 +30,7 @@
     const gradients = COVER_PRESETS.filter((p) => p.group === "Gradient");
 </script>
 
-<div
-    class="pustakam-popover n-cover-picker"
-    role="dialog"
-    tabindex="-1"
-    aria-label="Choose cover"
-    use:stopClick
->
+<div class="n-cover-picker">
     <div class="n-picker-tabs">
         <button
             type="button"

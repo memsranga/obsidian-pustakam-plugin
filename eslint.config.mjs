@@ -48,6 +48,7 @@ export default defineConfig(
                         "Obsidian",
                         "GitHub",
                         "Pustakam",
+                        "Tether",
                         "Notion",
                         "VS Code",
                         "Evernote",

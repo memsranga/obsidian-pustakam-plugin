@@ -11,7 +11,7 @@
         SortRule,
     } from "src/types";
     import { lucide } from "src/ui/actions/lucideIcon";
-    import { stopClick } from "src/ui/actions/stopClick";
+    import Popover from "src/ui/components/Popover.svelte";
     import PropertiesPopover from "./PropertiesPopover.svelte";
     import SortPopover from "./SortPopover.svelte";
 
@@ -23,12 +23,10 @@
         activeFilterCount: number;
         showFilterBar: boolean;
         searchQuery: string;
-        openPopover: "none" | "sort" | "props" | "addView";
         onSelectView: (index: number) => void;
         onRenameView: (index: number, nextName: string) => void;
         onDeleteView: (index: number) => void;
         onAddView: (type: DatabaseViewType) => void;
-        onTogglePopover: (which: "sort" | "props" | "addView") => void;
         onToggleFilter: () => void;
         onChangeSorts: (next: SortRule[]) => void;
         onTogglePropVisibility: (key: string) => void;
@@ -47,12 +45,10 @@
         activeFilterCount,
         showFilterBar,
         searchQuery,
-        openPopover,
         onSelectView,
         onRenameView,
         onDeleteView,
         onAddView,
-        onTogglePopover,
         onToggleFilter,
         onChangeSorts,
         onTogglePropVisibility,
@@ -66,6 +62,12 @@
     let renamingViewIndex = $state<number | null>(null);
     let viewRenameDraft = $state("");
     let searchOpen = $state(false);
+    let addViewOpen = $state(false);
+    let sortOpen = $state(false);
+    let propsOpen = $state(false);
+    let addViewBtnEl = $state<HTMLButtonElement | null>(null);
+    let sortBtnEl = $state<HTMLButtonElement | null>(null);
+    let propsBtnEl = $state<HTMLButtonElement | null>(null);
 
     let activeSortCount = $derived(activeSorts.length);
 
@@ -134,28 +136,36 @@
             </div>
         {/each}
 
-        <div class="n-pop-anchor" use:stopClick>
+        <div class="n-pop-anchor">
             <button
+                bind:this={addViewBtnEl}
                 type="button"
                 class="n-add-view-btn"
                 title="Add view"
-                onclick={() => onTogglePopover("addView")}
+                onclick={() => (addViewOpen = !addViewOpen)}
             >
                 <span class="n-ico-xs" use:lucide={"plus"}></span>
             </button>
 
-            {#if openPopover === "addView"}
-                <div
-                    class="pustakam-popover n-add-view-pop"
-                    role="menu"
-                    tabindex="-1"
-                >
+            <Popover
+                open={addViewOpen}
+                anchor={addViewBtnEl}
+                align="start"
+                width={170}
+                role="menu"
+                ariaLabel="Add view"
+                onClose={() => (addViewOpen = false)}
+            >
+                <div class="n-add-view-pop">
                     <div class="n-add-view-head">Add a view</div>
                     {#each DATABASE_VIEW_REGISTRY as desc (desc.type)}
                         <button
                             type="button"
                             class="n-add-view-opt"
-                            onclick={() => onAddView(desc.type)}
+                            onclick={() => {
+                                addViewOpen = false;
+                                onAddView(desc.type);
+                            }}
                         >
                             <span class="n-ico-sm" use:lucide={desc.icon}
                             ></span>
@@ -163,7 +173,7 @@
                         </button>
                     {/each}
                 </div>
-            {/if}
+            </Popover>
         </div>
     </div>
 
@@ -172,10 +182,7 @@
             type="button"
             class="pustakam-btn"
             class:is-active={showFilterBar || activeFilterCount > 0}
-            onclick={(e) => {
-                e.stopPropagation();
-                onToggleFilter();
-            }}
+            onclick={onToggleFilter}
         >
             <span class="n-ico-xs" use:lucide={"list-filter"}></span>
             <span>Filter</span>
@@ -184,12 +191,13 @@
             {/if}
         </button>
 
-        <div class="n-pop-anchor" use:stopClick>
+        <div class="n-pop-anchor">
             <button
+                bind:this={sortBtnEl}
                 type="button"
                 class="pustakam-btn"
-                class:is-active={activeSortCount > 0 || openPopover === "sort"}
-                onclick={() => onTogglePopover("sort")}
+                class:is-active={activeSortCount > 0 || sortOpen}
+                onclick={() => (sortOpen = !sortOpen)}
             >
                 <span class="n-ico-xs" use:lucide={"arrow-up-down"}></span>
                 <span>Sort</span>
@@ -197,38 +205,47 @@
                     <span class="n-badge">{activeSortCount}</span>
                 {/if}
             </button>
-            {#if openPopover === "sort"}
-                <div class="n-pop-right">
-                    <SortPopover
-                        {columns}
-                        sorts={activeSorts}
-                        onChange={onChangeSorts}
-                    />
-                </div>
-            {/if}
+            <Popover
+                open={sortOpen}
+                anchor={sortBtnEl}
+                align="end"
+                ariaLabel="Sort rules"
+                onClose={() => (sortOpen = false)}
+            >
+                <SortPopover
+                    {columns}
+                    sorts={activeSorts}
+                    onChange={onChangeSorts}
+                />
+            </Popover>
         </div>
 
-        <div class="n-pop-anchor" use:stopClick>
+        <div class="n-pop-anchor">
             <button
+                bind:this={propsBtnEl}
                 type="button"
                 class="pustakam-btn"
-                class:is-active={openPopover === "props"}
-                onclick={() => onTogglePopover("props")}
+                class:is-active={propsOpen}
+                onclick={() => (propsOpen = !propsOpen)}
             >
                 <span class="n-ico-xs" use:lucide={"sliders-horizontal"}></span>
                 <span>Properties</span>
             </button>
-            {#if openPopover === "props"}
-                <div class="n-pop-right">
-                    <PropertiesPopover
-                        {columns}
-                        onToggleVisibility={onTogglePropVisibility}
-                        onChangeType={onChangePropType}
-                        {onMoveColumn}
-                        {onAddProperty}
-                    />
-                </div>
-            {/if}
+            <Popover
+                open={propsOpen}
+                anchor={propsBtnEl}
+                align="end"
+                ariaLabel="Database properties"
+                onClose={() => (propsOpen = false)}
+            >
+                <PropertiesPopover
+                    {columns}
+                    onToggleVisibility={onTogglePropVisibility}
+                    onChangeType={onChangePropType}
+                    {onMoveColumn}
+                    {onAddProperty}
+                />
+            </Popover>
         </div>
 
         {#if searchOpen}
@@ -385,10 +402,6 @@
     }
 
     .n-add-view-pop {
-        position: absolute;
-        left: 0;
-        top: calc(100% + 6px);
-        width: 170px;
         padding: 6px;
     }
 
@@ -477,13 +490,6 @@
 
     .n-pop-anchor {
         position: relative;
-    }
-
-    .n-pop-right {
-        position: absolute;
-        right: 0;
-        top: calc(100% + 6px);
-        z-index: 80;
     }
 
     .n-muted {

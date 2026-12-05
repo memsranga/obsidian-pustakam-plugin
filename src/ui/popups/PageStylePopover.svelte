@@ -1,7 +1,6 @@
 <script lang="ts">
     import type { PageFont } from "src/types";
     import { lucide } from "src/ui/actions/lucideIcon";
-    import { stopClick } from "src/ui/actions/stopClick";
 
     interface Props {
         font: PageFont;
@@ -52,13 +51,7 @@
     ];
 </script>
 
-<div
-    class="pustakam-popover n-style-popover"
-    role="menu"
-    tabindex="-1"
-    aria-label="Page style and options"
-    use:stopClick
->
+<div class="n-style-popover">
     <div class="n-style-section">
         <div class="n-style-label">Font</div>
         <div class="n-font-cards">
@@ -105,7 +98,9 @@
         </button>
 
         <button type="button" class="n-toggle-row" onclick={onToggleLocked}>
-            <span class="n-toggle-label">Lock page</span>
+            <span class="n-toggle-label"
+                >{locked ? "Unlock to edit" : "Lock page"}</span
+            >
             <span class="n-switch" class:is-on={locked}>
                 <span class="n-switch-thumb"></span>
             </span>

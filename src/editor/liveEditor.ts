@@ -1,4 +1,5 @@
 import { Component, type App, type Editor, type TFile } from "obsidian";
+import { setEditorLocked } from "./pageLock";
 
 interface InternalMarkdownEditor extends Component {
     editor: Editor;
@@ -73,6 +74,7 @@ export interface EmbeddedLiveEditor {
     el: HTMLElement;
     getValue(): string;
     setValue(text: string): void;
+    setReadOnly(locked: boolean): void;
     focus(): void;
     destroy(): void;
 }
@@ -82,7 +84,8 @@ export function createEmbeddedLiveEditor(
     container: HTMLElement,
     file: TFile,
     initialText: string,
-    onChange: (value: string) => void
+    onChange: (value: string) => void,
+    locked = false
 ): EmbeddedLiveEditor | null {
     const resolved = resolveEditorCtor(app);
     if (!resolved) return null;
@@ -137,6 +140,7 @@ export function createEmbeddedLiveEditor(
         comp.addChild(instance);
         instance.sourceMode = false;
         instance.set(initialText, true);
+        setEditorLocked(instance.editor, locked);
         suppressChange = false;
     } catch {
         comp.unload();
@@ -170,6 +174,8 @@ export function createEmbeddedLiveEditor(
             suppressChange = false;
         },
         focus: () => instance.editor.focus(),
+        setReadOnly: (nextLocked: boolean) =>
+            setEditorLocked(instance.editor, nextLocked),
         destroy: () => {
             instance.editorEl.removeEventListener("focusin", onFocusIn);
             instance.editorEl.removeEventListener("focusout", onFocusOut);

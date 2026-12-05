@@ -1,45 +1,24 @@
-import { MarkdownView, Notice, TFile, type WorkspaceLeaf } from "obsidian";
-import { DATABASE_VIEW_CONFIG, FRONTMATTER_KEYS } from "src/constants";
+import { MarkdownView, TFile, type WorkspaceLeaf } from "obsidian";
+import { DATABASE_VIEW_CONFIG } from "src/constants";
+import { setEditorLocked, setTaskCheckboxesLocked } from "src/editor/pageLock";
 import type PustakamPlugin from "src/main";
 import { parsePageMetaFromFrontmatter } from "src/page/pageMetadata";
 import { getThemeDescriptor } from "src/themes/themeRegistry";
-import type { BreadcrumbItem, PageFont } from "src/types";
+import type { PageFont } from "src/types";
+import MarkdownTopBar from "src/ui/page/MarkdownTopBar.svelte";
 import PageHeader from "src/ui/page/PageHeader.svelte";
-import TopBar from "src/ui/page/TopBar.svelte";
-import { executeObsidianCommand } from "src/utils/obsidianInternals";
 import { mount, unmount } from "svelte";
 
 interface MountedLeafChrome {
     filePath: string;
-    topBarSignature: string;
+    showBreadcrumbs: boolean;
+    showPageHeader: boolean;
     topBarHost?: HTMLElement;
-    topBarInstance?: Record<string, unknown>;
+    topBarInstance?: { setFile?: (nextFile: TFile) => void };
     editorHeaderHost?: HTMLElement;
     editorHeaderInstance?: { refresh?: (nextFile?: TFile) => void };
     previewHeaderHost?: HTMLElement;
     previewHeaderInstance?: { refresh?: (nextFile?: TFile) => void };
-}
-
-function formatRelativeEditTime(mtime: number): string {
-    if (!mtime) return "";
-    const diffMs = Date.now() - mtime;
-    const mins = Math.floor(diffMs / 60000);
-    if (mins < 1) return "just now";
-    if (mins < 60) return `${mins}m ago`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const d = new Date(mtime);
-    return d.toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-    });
-}
-
-function countWords(text: string): number {
-    const withoutFm = text.replace(/^---[\s\S]*?---\s*/, "");
-    const words = withoutFm.trim().split(/\s+/).filter(Boolean);
-    return words.length;
 }
 
 export class PageEnhancer {
@@ -103,9 +82,10 @@ export class PageEnhancer {
             meta.smallText ?? this.plugin.settings.defaultSmallText;
         const fullWidth =
             meta.fullWidth ?? this.plugin.settings.defaultFullWidth;
-        const showProperties =
-            meta.showProperties ?? this.plugin.settings.showPageProperties;
         const locked = Boolean(meta.locked);
+        setEditorLocked(view.editor, locked);
+        setTaskCheckboxesLocked(containerEl, locked);
+        const showBreadcrumbs = this.plugin.settings.showBreadcrumbs;
 
         containerEl.addClass("pustakam-page-leaf");
         containerEl.toggleClass("pustakam-font-serif", font === "serif");
@@ -114,45 +94,23 @@ export class PageEnhancer {
         containerEl.toggleClass("pustakam-full-width", fullWidth);
         containerEl.toggleClass("pustakam-locked", locked);
         containerEl.toggleClass("pustakam-has-header", showPageHeader);
-        containerEl.toggleClass(
-            "pustakam-leaf-has-topbar",
-            this.plugin.settings.showBreadcrumbs
-        );
+        containerEl.toggleClass("pustakam-leaf-has-topbar", showBreadcrumbs);
 
         this.activeLeaves.add(leaf);
         const prev = this.mounted.get(leaf);
-        const isReadingMode = view.getMode() === "preview";
-        const isFav = this.plugin.isFavorite(file.path);
-        const lastEditedText = formatRelativeEditTime(file.stat.mtime);
-        const topBarSignature = JSON.stringify([
-            file.path,
-            this.plugin.settings.enablePustakamTheme,
-            this.plugin.settings.theme,
-            this.plugin.settings.showBreadcrumbs,
-            showPageHeader,
-            this.plugin.settings.showSubpageList,
-            isReadingMode,
-            isFav,
-            font,
-            smallText,
-            fullWidth,
-            showProperties,
-            locked,
-            lastEditedText,
-        ]);
 
         if (
             prev &&
             prev.filePath === file.path &&
-            prev.topBarSignature === topBarSignature &&
-            (!this.plugin.settings.showBreadcrumbs ||
-                prev.topBarHost?.isConnected) &&
+            prev.showBreadcrumbs === showBreadcrumbs &&
+            prev.showPageHeader === showPageHeader &&
+            (!showBreadcrumbs || prev.topBarHost?.isConnected) &&
             (!showPageHeader ||
                 prev.editorHeaderHost?.isConnected ||
                 prev.previewHeaderHost?.isConnected)
         ) {
-            prev.editorHeaderInstance?.refresh?.(file);
-            prev.previewHeaderInstance?.refresh?.(file);
+            prev.topBarInstance?.setFile?.(file);
+            this.plugin.uiState.notifyFile(file.path);
             return;
         }
 
@@ -160,10 +118,11 @@ export class PageEnhancer {
 
         const record: MountedLeafChrome = {
             filePath: file.path,
-            topBarSignature,
+            showBreadcrumbs,
+            showPageHeader,
         };
 
-        if (this.plugin.settings.showBreadcrumbs) {
+        if (showBreadcrumbs) {
             const topBarHost = createDiv({ cls: "pustakam-topbar-host" });
             const viewContent = containerEl.querySelector(".view-content");
             if (viewContent && viewContent.parentElement) {
@@ -172,135 +131,20 @@ export class PageEnhancer {
                 containerEl.prepend(topBarHost);
             }
 
-            const breadcrumbs =
-                this.plugin.folderNoteService.getBreadcrumbs(file);
-            const wordCount = countWords(view.data ?? "");
-
             record.topBarHost = topBarHost;
-            record.topBarInstance = mount(TopBar, {
+            record.topBarInstance = mount(MarkdownTopBar, {
                 target: topBarHost,
                 props: {
-                    breadcrumbs,
-                    isFavorite: isFav,
-                    isMarkdownPage: true,
-                    isReadingMode,
-                    font,
-                    smallText,
-                    fullWidth,
-                    showProperties,
-                    locked,
-                    wordCount,
-                    lastEditedText,
-                    onNavigateBack: () => {
-                        executeObsidianCommand(this.plugin.app, "app:go-back");
-                    },
-                    onNavigateForward: () => {
-                        executeObsidianCommand(
-                            this.plugin.app,
-                            "app:go-forward"
-                        );
-                    },
-                    onOpenBreadcrumb: (
-                        item: BreadcrumbItem,
-                        newTab = false
-                    ) => {
-                        if (item.filePath) {
-                            void this.plugin.openPath(item.filePath, newTab);
-                        }
-                    },
-                    onToggleFavorite: () => {
-                        void this.plugin.toggleFavorite(file.path).then(() => {
-                            this.enhanceLeaf(leaf);
-                            this.plugin.refreshSidebar();
-                        });
-                    },
-                    onToggleMode: () => {
-                        const state = leaf.getViewState();
-                        const nextMode =
-                            view.getMode() === "preview" ? "source" : "preview";
-                        void leaf
-                            .setViewState({
-                                ...state,
-                                state: {
-                                    ...(state.state ?? {}),
-                                    mode: nextMode,
-                                },
-                            })
-                            .then(() => this.enhanceLeaf(leaf));
-                    },
-                    onCopyLink: () => {
-                        void navigator.clipboard.writeText(
-                            `[[${file.basename}]]`
-                        );
-                        new Notice("Copied link to clipboard");
-                    },
-                    onOpenSidePeek: this.plugin.supportsPeekDrawers()
-                        ? () => {
-                              void this.plugin.sidePeekManager.openFile(
-                                  file,
-                                  "side",
-                                  leaf
-                              );
-                          }
-                        : undefined,
-                    onFontChange: (nextFont: PageFont) => {
-                        void this.updatePageSetting(
-                            file,
-                            FRONTMATTER_KEYS.font,
-                            nextFont
-                        );
-                    },
-                    onToggleSmallText: () => {
-                        void this.updatePageSetting(
-                            file,
-                            FRONTMATTER_KEYS.smallText,
-                            !smallText
-                        );
-                    },
-                    onToggleFullWidth: () => {
-                        void this.updatePageSetting(
-                            file,
-                            FRONTMATTER_KEYS.fullWidth,
-                            !fullWidth
-                        );
-                    },
-                    onToggleShowProperties: () => {
-                        void this.updatePageSetting(
-                            file,
-                            FRONTMATTER_KEYS.showProperties,
-                            !showProperties
-                        );
-                    },
-                    onToggleLocked: () => {
-                        void this.updatePageSetting(
-                            file,
-                            FRONTMATTER_KEYS.locked,
-                            !locked
-                        );
-                    },
-                    onAddSubpage: () => {
-                        void this.plugin.folderNoteService
-                            .createSubpage(file, "Untitled")
-                            .then(async ({ child }) => {
-                                this.plugin.refreshSidebar();
-                                await this.plugin.openPath(child.path);
-                            });
-                    },
-                    onDuplicate: () => {
-                        void this.plugin.folderNoteService
-                            .duplicateFile(file)
-                            .then(async (copy) => {
-                                this.plugin.refreshSidebar();
-                                await this.plugin.openPath(copy.path);
-                            });
-                    },
-                    onDelete: () => {
-                        void this.plugin.app.fileManager
-                            .trashFile(file)
-                            .then(() => this.plugin.refreshSidebar());
-                    },
+                    plugin: this.plugin,
+                    leaf,
+                    file,
+                    onUpdatePageSetting: (
+                        targetFile: TFile,
+                        key: string,
+                        value: unknown
+                    ) => this.updatePageSetting(targetFile, key, value),
                 },
-            }) as Record<string, unknown>;
+            }) as unknown as { setFile?: (nextFile: TFile) => void };
         }
 
         if (showPageHeader) {
@@ -352,6 +196,7 @@ export class PageEnhancer {
                 fm[key] = value;
             }
         );
+        this.plugin.uiState.notifyFile(file.path);
         this.enhanceFileLeaves(file);
     }
 
@@ -372,6 +217,9 @@ export class PageEnhancer {
     }
 
     cleanupLeaf(leaf: WorkspaceLeaf): void {
+        if (leaf.view instanceof MarkdownView) {
+            setEditorLocked(leaf.view.editor, false);
+        }
         const record = this.mounted.get(leaf);
         this.unmountChrome(record);
         this.mounted.delete(leaf);
@@ -379,6 +227,7 @@ export class PageEnhancer {
 
         const el = leaf.view?.containerEl;
         if (el) {
+            setTaskCheckboxesLocked(el, false);
             el.removeClass(
                 "pustakam-page-leaf",
                 "pustakam-font-serif",

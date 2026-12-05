@@ -164,3 +164,219 @@
 .pustakam-scroll::-webkit-scrollbar-track {
     background: transparent;
 }
+
+.modal.pustakam-import-modal {
+    width: 520px !important;
+    max-width: 92vw !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+    background-color: var(--n-bg-elevated) !important;
+    box-shadow: var(--n-shadow-popover) !important;
+    border: 1px solid var(--n-border) !important;
+    overflow: hidden;
+    font-family: var(--pustakam-font-sans);
+}
+
+.modal.pustakam-import-modal .modal-close-button {
+    display: none;
+}
+
+.modal.pustakam-import-modal .modal-content {
+    margin: 0;
+    padding: 0;
+}
+
+.n-import-modal {
+    display: flex;
+    flex-direction: column;
+    color: var(--n-text);
+}
+
+.n-import-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px 10px 16px;
+    border-bottom: 1px solid var(--n-border);
+}
+
+.n-import-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--n-text);
+}
+
+.pustakam-scope .n-import-close {
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--n-text-secondary);
+}
+
+.pustakam-scope .n-import-close:hover:not(:disabled) {
+    background-color: var(--n-bg-hover);
+    color: var(--n-text);
+}
+
+.n-import-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+}
+
+.n-import-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.n-import-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--n-text-secondary);
+}
+
+.n-import-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--n-border-strong);
+    background-color: var(--n-bg);
+    color: var(--n-text);
+    font-size: 13.5px;
+    box-sizing: border-box;
+}
+
+.n-import-input:focus {
+    outline: none;
+    border-color: var(--n-accent);
+    box-shadow: 0 0 0 2px var(--n-accent-soft);
+}
+
+.n-import-existing {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background-color: var(--n-bg-subtle);
+    border: 1px solid var(--n-border);
+    font-size: 12.5px;
+    color: var(--n-text-secondary);
+}
+
+.n-import-existing-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.n-import-open-btn {
+    flex-shrink: 0;
+    color: var(--n-accent) !important;
+    font-weight: 500;
+}
+
+.n-import-segments {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.pustakam-scope .n-import-seg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--n-border);
+    background-color: var(--n-bg);
+    color: var(--n-text-secondary);
+    font-size: 13px;
+    min-width: 0;
+}
+
+.pustakam-scope .n-import-seg:hover:not(:disabled) {
+    background-color: var(--n-bg-hover);
+    color: var(--n-text);
+}
+
+.pustakam-scope .n-import-seg.is-active {
+    border-color: var(--n-accent-border);
+    background-color: var(--n-accent-soft);
+    color: var(--n-accent);
+    font-weight: 500;
+}
+
+.n-import-seg-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.n-import-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--n-text-secondary);
+    cursor: pointer;
+    user-select: none;
+}
+
+.n-import-error {
+    padding: 8px 10px;
+    border-radius: 6px;
+    background-color: var(--n-pill-red-bg);
+    color: var(--n-pill-red-fg);
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+.n-import-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 2px;
+}
+
+.n-import-status {
+    font-size: 12.5px;
+    color: var(--n-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.n-import-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.n-import-modal .n-icon-sm svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.8;
+}
+
+.n-import-modal .n-icon-xs svg {
+    width: 13px;
+    height: 13px;
+    stroke-width: 1.8;
+}

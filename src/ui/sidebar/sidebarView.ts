@@ -40,6 +40,11 @@ export class PustakamSidebarView extends ItemView {
             target: this.contentEl,
             props: { plugin: this.plugin },
         }) as unknown as SidebarComponentExports;
+        queueMicrotask(() => {
+            if (this.component) {
+                this.plugin.deduplicateSidebarLeaves();
+            }
+        });
         await super.onOpen();
     }
 

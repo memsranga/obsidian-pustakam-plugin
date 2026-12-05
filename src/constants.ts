@@ -37,6 +37,7 @@ export const DEFAULT_SETTINGS: PustakamSettings = {
     enableSlashCommands: true,
     slashCommandsByTheme: {},
     interceptBaseFiles: true,
+    enableTether: false,
     defaultPeekMode: "side",
     tabRowOpenMode: "split",
     sidePeekWidthPx: 640,
@@ -44,6 +45,9 @@ export const DEFAULT_SETTINGS: PustakamSettings = {
     expandedPaths: [],
     recentPaths: [],
     hiddenFolders: ["attachments"],
+    propertyOptionColors: {},
+    propertyOptionOrder: {},
+    propertyTypes: {},
 };
 
 export const FRONTMATTER_KEYS = {
@@ -55,7 +59,11 @@ export const FRONTMATTER_KEYS = {
     fullWidth: "pustakam-full-width",
     locked: "pustakam-locked",
     showProperties: "pustakam-show-properties",
+    tether: "tether",
+    annotations: "tether_annotations",
 } as const;
+
+export const TETHER_DEFAULT_ICON = "lucide:scan-text";
 
 export const SYSTEM_FRONTMATTER_KEYS = new Set<string>([
     FRONTMATTER_KEYS.icon,
@@ -66,6 +74,8 @@ export const SYSTEM_FRONTMATTER_KEYS = new Set<string>([
     FRONTMATTER_KEYS.fullWidth,
     FRONTMATTER_KEYS.locked,
     FRONTMATTER_KEYS.showProperties,
+    FRONTMATTER_KEYS.tether,
+    FRONTMATTER_KEYS.annotations,
     "base",
     "cssclasses",
     "cssclass",

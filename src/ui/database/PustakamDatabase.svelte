@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Notice, TFile, type WorkspaceLeaf } from "obsidian";
+    import { TFile, type WorkspaceLeaf } from "obsidian";
     import { createDefaultView } from "src/database/baseParser";
     import { filterAndSortRows } from "src/database/filterEngine";
     import { resolveColumns } from "src/database/propertyTypes";
@@ -24,8 +24,9 @@
         PillColorName,
         SortRule,
     } from "src/types";
-    import { stopClick } from "src/ui/actions/stopClick";
+    import Popover from "src/ui/components/Popover.svelte";
     import TopBar from "src/ui/page/TopBar.svelte";
+    import CoverPickerPopover from "src/ui/popups/CoverPickerPopover.svelte";
     import { executeObsidianCommand } from "src/utils/obsidianInternals";
     import BoardView from "./BoardView.svelte";
     import DatabaseHeader from "./DatabaseHeader.svelte";
@@ -52,11 +53,16 @@
     let searchQuery = $state("");
     let showFilterBar = $state(false);
     let filterPickerSignal = $state(0);
-    let openPopover = $state<
-        "none" | "sort" | "props" | "addView" | "icon" | "cover"
-    >("none");
-    let showBreadcrumbs = $state(true);
-    let supportsPeek = $state(true);
+    let coverPickerOpen = $state(false);
+    let coverBtnEl = $state<HTMLButtonElement | null>(null);
+    let showBreadcrumbs = $derived.by(() => {
+        plugin.uiState.settings.track();
+        return plugin.settings.showBreadcrumbs;
+    });
+    let supportsPeek = $derived.by(() => {
+        plugin.uiState.settings.track();
+        return plugin.supportsPeekDrawers();
+    });
     let loading = $state(true);
 
     let activeView = $derived<DatabaseViewConfig | null>(
@@ -106,8 +112,6 @@
     let activeFilterCount = $derived(activeView?.filter.rules.length ?? 0);
 
     export async function reload(): Promise<void> {
-        showBreadcrumbs = plugin.settings.showBreadcrumbs;
-        supportsPeek = plugin.supportsPeekDrawers();
         const data = await plugin.databaseService.loadDatabase(baseFile);
         config = data.config;
         allRows = data.rows;
@@ -129,7 +133,9 @@
 
     async function persistConfig(next: ParsedBaseFile): Promise<void> {
         config = next;
-        await plugin.databaseService.saveBaseConfig(baseFile, next);
+        await plugin.databaseService.withBaseLock(baseFile.path, () =>
+            plugin.databaseService.saveBaseConfig(baseFile, next)
+        );
     }
 
     async function updateActiveView(
@@ -190,7 +196,6 @@
 
     async function addView(type: DatabaseViewType): Promise<void> {
         if (!config) return;
-        openPopover = "none";
         const baseName = getViewDescriptor(type).label;
         const existingNames = new Set(config.views.map((v) => v.name));
         let name = baseName;
@@ -288,6 +293,169 @@
             },
         };
         await persistConfig({ ...config, properties: nextProps });
+    }
+
+    async function handleCreateOption(
+        propKey: string,
+        option: string,
+        color: PillColorName
+    ): Promise<void> {
+        await handleOptionColorChange(propKey, option, color);
+    }
+
+    async function handleRenameOption(
+        propKey: string,
+        oldOption: string,
+        newOption: string
+    ): Promise<void> {
+        const trimmed = newOption.trim();
+        if (!config || !trimmed || trimmed === oldOption) return;
+        const existing = config.properties[propKey] ?? {
+            key: propKey,
+            displayName: propKey,
+            optionColors: {},
+        };
+        const nextColors = { ...existing.optionColors };
+        const prevColor = nextColors[oldOption];
+        delete nextColors[oldOption];
+        if (prevColor) {
+            nextColors[trimmed] = prevColor;
+        }
+        const nextOrder = existing.optionOrder
+            ? Array.from(
+                  new Set(
+                      existing.optionOrder.map((o) =>
+                          o === oldOption ? trimmed : o
+                      )
+                  )
+              )
+            : undefined;
+        await persistConfig({
+            ...config,
+            properties: {
+                ...config.properties,
+                [propKey]: {
+                    ...existing,
+                    optionColors: nextColors,
+                    ...(nextOrder ? { optionOrder: nextOrder } : {}),
+                },
+            },
+        });
+        await plugin.databaseService.renameOptionInRows(
+            allRows,
+            propKey,
+            oldOption,
+            trimmed
+        );
+        await plugin.renamePropertyOptionColor(propKey, oldOption, trimmed);
+        await plugin.renamePropertyOptionOrder(propKey, oldOption, trimmed);
+        allRows = allRows.map((row) => {
+            const val = row.properties[propKey];
+            if (Array.isArray(val)) {
+                if (!val.some((item) => String(item).trim() === oldOption)) {
+                    return row;
+                }
+                const next = Array.from(
+                    new Set(
+                        val.map((item) =>
+                            String(item).trim() === oldOption
+                                ? trimmed
+                                : String(item).trim()
+                        )
+                    )
+                ).filter(Boolean);
+                return {
+                    ...row,
+                    properties: { ...row.properties, [propKey]: next },
+                };
+            }
+            if (typeof val === "string" && val.trim() === oldOption) {
+                return {
+                    ...row,
+                    properties: { ...row.properties, [propKey]: trimmed },
+                };
+            }
+            return row;
+        });
+    }
+
+    async function handleDeleteOption(
+        propKey: string,
+        option: string
+    ): Promise<void> {
+        if (!config) return;
+        const existing = config.properties[propKey];
+        if (
+            existing &&
+            (option in existing.optionColors ||
+                existing.optionOrder?.includes(option))
+        ) {
+            const nextColors = { ...existing.optionColors };
+            delete nextColors[option];
+            const nextOrder = existing.optionOrder?.filter((o) => o !== option);
+            await persistConfig({
+                ...config,
+                properties: {
+                    ...config.properties,
+                    [propKey]: {
+                        ...existing,
+                        optionColors: nextColors,
+                        ...(nextOrder ? { optionOrder: nextOrder } : {}),
+                    },
+                },
+            });
+        }
+        await plugin.databaseService.deleteOptionInRows(
+            allRows,
+            propKey,
+            option
+        );
+        await plugin.deletePropertyOptionColor(propKey, option);
+        await plugin.deletePropertyOptionOrder(propKey, option);
+        allRows = allRows.map((row) => {
+            const val = row.properties[propKey];
+            if (Array.isArray(val)) {
+                if (!val.some((item) => String(item).trim() === option)) {
+                    return row;
+                }
+                const next = val
+                    .map((item) => String(item).trim())
+                    .filter((item) => item && item !== option);
+                return {
+                    ...row,
+                    properties: { ...row.properties, [propKey]: next },
+                };
+            }
+            if (typeof val === "string" && val.trim() === option) {
+                return {
+                    ...row,
+                    properties: { ...row.properties, [propKey]: "" },
+                };
+            }
+            return row;
+        });
+    }
+
+    async function handleReorderOptions(
+        propKey: string,
+        nextOrder: string[]
+    ): Promise<void> {
+        if (!config) return;
+        const existing = config.properties[propKey] ?? {
+            key: propKey,
+            displayName: propKey,
+            optionColors: {},
+        };
+        await persistConfig({
+            ...config,
+            properties: {
+                ...config.properties,
+                [propKey]: {
+                    ...existing,
+                    optionOrder: [...nextOrder],
+                },
+            },
+        });
     }
 
     async function handleCreateRow(
@@ -388,8 +556,6 @@
     }
 </script>
 
-<svelte:window onclick={() => (openPopover = "none")} />
-
 <div class="n-db-shell pustakam-scope" class:is-inline={inline}>
     {#if !inline && showBreadcrumbs}
         <TopBar
@@ -402,10 +568,6 @@
                 executeObsidianCommand(plugin.app, "app:go-forward")}
             onOpenBreadcrumb={(item: BreadcrumbItem, newTab = false) => {
                 if (item.filePath) void plugin.openPath(item.filePath, newTab);
-            }}
-            onCopyLink={() => {
-                void navigator.clipboard.writeText(`[[${baseFile.basename}]]`);
-                new Notice("Copied link to clipboard");
             }}
             onToggleFavorite={() => void plugin.toggleFavorite(baseFile.path)}
             onDuplicate={() => void duplicateDatabase()}
@@ -424,13 +586,12 @@
                 {:else}
                     <img class="n-db-cover-img" src={config.cover} alt="" />
                 {/if}
-                <div class="n-db-cover-controls" use:stopClick>
+                <div class="n-db-cover-controls">
                     <button
+                        bind:this={coverBtnEl}
                         type="button"
                         class="n-db-cover-btn"
-                        onclick={() =>
-                            (openPopover =
-                                openPopover === "cover" ? "none" : "cover")}
+                        onclick={() => (coverPickerOpen = !coverPickerOpen)}
                     >
                         Change cover
                     </button>
@@ -447,6 +608,21 @@
                         Remove
                     </button>
                 </div>
+
+                <Popover
+                    open={coverPickerOpen}
+                    anchor={coverBtnEl}
+                    align="end"
+                    ariaLabel="Choose cover"
+                    onClose={() => (coverPickerOpen = false)}
+                >
+                    <CoverPickerPopover
+                        currentCover={config.cover}
+                        onSelect={(cover: string | undefined) =>
+                            config && void persistConfig({ ...config, cover })}
+                        onClose={() => (coverPickerOpen = false)}
+                    />
+                </Popover>
             </div>
         {/if}
 
@@ -457,12 +633,6 @@
                 cover={config?.cover}
                 description={config?.description ?? ""}
                 {inline}
-                openPopover={openPopover === "icon" || openPopover === "cover"
-                    ? openPopover
-                    : "none"}
-                onTogglePopover={(which: "icon" | "cover") =>
-                    (openPopover = openPopover === which ? "none" : which)}
-                onClosePopover={() => (openPopover = "none")}
                 onSelectIcon={(icon: PageIcon | undefined) =>
                     config && void persistConfig({ ...config, icon })}
                 onSelectCover={(cover: string | undefined) =>
@@ -485,18 +655,11 @@
                     {activeFilterCount}
                     {showFilterBar}
                     {searchQuery}
-                    openPopover={openPopover === "sort" ||
-                    openPopover === "props" ||
-                    openPopover === "addView"
-                        ? openPopover
-                        : "none"}
                     onSelectView={(idx: number) => (activeViewIndex = idx)}
                     onRenameView={(idx: number, name: string) =>
                         void renameView(idx, name)}
                     onDeleteView={(idx: number) => void deleteView(idx)}
                     onAddView={(type: DatabaseViewType) => void addView(type)}
-                    onTogglePopover={(which: "sort" | "props" | "addView") =>
-                        (openPopover = openPopover === which ? "none" : which)}
                     onToggleFilter={() => {
                         if (!showFilterBar && activeFilterCount === 0) {
                             showFilterBar = true;
@@ -539,7 +702,11 @@
                         onOpenRow={handleOpenRow}
                         onDeleteRow={handleDeleteRow}
                         onUpdateCell={handleUpdateCell}
+                        onCreateOption={handleCreateOption}
                         onOptionColorChange={handleOptionColorChange}
+                        onRenameOption={handleRenameOption}
+                        onDeleteOption={handleDeleteOption}
+                        onReorderOptions={handleReorderOptions}
                         onResizeColumn={(key: string, width: number) =>
                             void updateActiveView((v) => ({
                                 ...v,

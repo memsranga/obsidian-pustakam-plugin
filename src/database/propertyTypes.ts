@@ -22,12 +22,35 @@ const SELECT_NAME_HINTS = new Set([
     "severity",
 ]);
 
+const MULTI_SELECT_NAME_HINTS = new Set([
+    "tags",
+    "tag",
+    "topics",
+    "topic",
+    "labels",
+    "label",
+    "keywords",
+    "authors",
+    "categories",
+]);
+
 const URL_NAME_HINTS = new Set([
     "url",
     "source url",
     "link",
     "website",
     "homepage",
+]);
+
+const DATE_NAME_HINTS = new Set([
+    "date",
+    "captured",
+    "added",
+    "created",
+    "updated",
+    "due",
+    "last edited",
+    "published",
 ]);
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?/;
@@ -153,18 +176,83 @@ export function inferPropertyType(
         }
     }
 
+    if (MULTI_SELECT_NAME_HINTS.has(lowerKey)) return "multi_select";
     if (SELECT_NAME_HINTS.has(lowerKey)) return "select";
+    if (DATE_NAME_HINTS.has(lowerKey) || lowerKey.includes("date")) {
+        return "date";
+    }
     return "text";
+}
+
+export function inferStandalonePropertyType(
+    key: string,
+    value: unknown,
+    vaultTypeHint?: string
+): DatabasePropertyType {
+    const lower = key.trim().toLowerCase();
+    if (vaultTypeHint === "checkbox") return "checkbox";
+    if (vaultTypeHint === "number") return "number";
+    if (vaultTypeHint === "date" || vaultTypeHint === "datetime") return "date";
+    if (vaultTypeHint === "multitext" || vaultTypeHint === "tags") {
+        return "multi_select";
+    }
+    if (typeof value === "boolean") return "checkbox";
+    if (Array.isArray(value)) return "multi_select";
+    if (typeof value === "number") return "number";
+    if (
+        URL_NAME_HINTS.has(lower) ||
+        lower.includes("url") ||
+        (typeof value === "string" && URL_VALUE_RE.test(value.trim()))
+    ) {
+        return "url";
+    }
+    if (
+        (typeof value === "string" && ISO_DATE_RE.test(value.trim())) ||
+        DATE_NAME_HINTS.has(lower) ||
+        lower.includes("date")
+    ) {
+        return "date";
+    }
+    if (MULTI_SELECT_NAME_HINTS.has(lower)) return "multi_select";
+    if (SELECT_NAME_HINTS.has(lower)) return "select";
+    return "text";
+}
+
+export function orderOptions(
+    options: Iterable<string>,
+    preferredOrder?: readonly string[]
+): string[] {
+    const all = new Set<string>();
+    for (const opt of options) {
+        const trimmed = opt.trim();
+        if (trimmed) all.add(trimmed);
+    }
+    const ordered: string[] = [];
+    if (preferredOrder) {
+        for (const item of preferredOrder) {
+            const trimmed = item.trim();
+            if (trimmed && all.has(trimmed)) {
+                ordered.push(trimmed);
+                all.delete(trimmed);
+            }
+        }
+    }
+    const remaining = [...all].sort((a, b) => a.localeCompare(b));
+    return [...ordered, ...remaining];
 }
 
 export function collectOptionsForProperty(
     key: string,
     type: DatabasePropertyType,
     rows: DatabaseRow[],
-    optionColors: Record<string, PillColorName>
+    optionColors: Record<string, PillColorName>,
+    optionOrder?: readonly string[]
 ): string[] {
     if (type !== "select" && type !== "multi_select") return [];
-    const seen = new Set<string>(Object.keys(optionColors));
+    const seen = new Set<string>([
+        ...(optionOrder ?? []),
+        ...Object.keys(optionColors),
+    ]);
     for (const row of rows) {
         const val = row.properties[key];
         if (Array.isArray(val)) {
@@ -176,7 +264,7 @@ export function collectOptionsForProperty(
             seen.add(val.trim());
         }
     }
-    return [...seen].sort((a, b) => a.localeCompare(b));
+    return orderOptions(seen, optionOrder);
 }
 
 export function defaultColumnWidth(type: DatabasePropertyType): number {
@@ -239,7 +327,8 @@ export function resolveColumns(
             key,
             type,
             rows,
-            cfg.optionColors
+            cfg.optionColors,
+            cfg.optionOrder
         );
         const optionColors: Record<string, PillColorName> = {};
         for (const opt of options) {

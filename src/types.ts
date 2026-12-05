@@ -41,6 +41,7 @@ export interface PageMeta {
     fullWidth?: boolean;
     locked?: boolean;
     showProperties?: boolean;
+    tether?: boolean;
 }
 
 export interface PustakamSettings {
@@ -61,6 +62,7 @@ export interface PustakamSettings {
     enableSlashCommands: boolean;
     slashCommandsByTheme: Partial<Record<WorkspaceTheme, boolean>>;
     interceptBaseFiles: boolean;
+    enableTether: boolean;
     defaultPeekMode: PeekMode;
     tabRowOpenMode: TabOpenMode;
     sidePeekWidthPx: number;
@@ -68,6 +70,9 @@ export interface PustakamSettings {
     expandedPaths: string[];
     recentPaths: string[];
     hiddenFolders: string[];
+    propertyOptionColors: Record<string, Record<string, PillColorName>>;
+    propertyOptionOrder: Record<string, string[]>;
+    propertyTypes: Record<string, DatabasePropertyType>;
 }
 
 export type TreeNodeKind = "page" | "database" | "folder";
@@ -173,6 +178,7 @@ export interface BasePropertyConfig {
     displayName: string;
     type?: DatabasePropertyType;
     optionColors: Record<string, PillColorName>;
+    optionOrder?: string[];
 }
 
 export type BaseSourceRule =
