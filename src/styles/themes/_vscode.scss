@@ -139,7 +139,8 @@ body.pustakam-theme.pustakam-theme-vscode.theme-light .pustakam-scope {
 }
 
 /* Activity Bar (Left Ribbon) */
-body.pustakam-theme.pustakam-theme-vscode .workspace-ribbon.mod-left {
+body.pustakam-theme.pustakam-theme-vscode
+    .workspace-ribbon:is(.mod-left, .mod-primary) {
     display: flex !important;
     width: 48px !important;
     flex: 0 0 48px !important;
@@ -151,10 +152,10 @@ body.pustakam-theme.pustakam-theme-vscode .workspace-ribbon.mod-left {
 }
 
 body.pustakam-theme.pustakam-theme-vscode
-    .workspace-ribbon.mod-left
+    .workspace-ribbon:is(.mod-left, .mod-primary)
     .side-dock-actions,
 body.pustakam-theme.pustakam-theme-vscode
-    .workspace-ribbon.mod-left
+    .workspace-ribbon:is(.mod-left, .mod-primary)
     .side-dock-settings {
     width: 100%;
     align-items: center;
@@ -162,7 +163,7 @@ body.pustakam-theme.pustakam-theme-vscode
 }
 
 body.pustakam-theme.pustakam-theme-vscode
-    .workspace-ribbon.mod-left
+    .workspace-ribbon:is(.mod-left, .mod-primary)
     .clickable-icon {
     width: 48px !important;
     height: 38px !important;
@@ -176,14 +177,14 @@ body.pustakam-theme.pustakam-theme-vscode
 }
 
 body.pustakam-theme.pustakam-theme-vscode
-    .workspace-ribbon.mod-left
+    .workspace-ribbon:is(.mod-left, .mod-primary)
     .clickable-icon:hover {
     background-color: transparent;
     color: var(--n-text);
 }
 
 body.pustakam-theme.pustakam-theme-vscode
-    .workspace-ribbon.mod-left
+    .workspace-ribbon:is(.mod-left, .mod-primary)
     .clickable-icon:hover::before {
     content: "";
     position: absolute;
@@ -195,7 +196,7 @@ body.pustakam-theme.pustakam-theme-vscode
 }
 
 body.pustakam-theme.pustakam-theme-vscode
-    .workspace-ribbon.mod-left
+    .workspace-ribbon:is(.mod-left, .mod-primary)
     .clickable-icon
     svg {
     width: 20px;

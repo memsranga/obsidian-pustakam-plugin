@@ -12,8 +12,8 @@
         lastEditedText: string;
         onFontChange: (font: PageFont) => void;
         onToggleSmallText: () => void;
-        onToggleFullWidth: () => void;
-        onToggleShowProperties: () => void;
+        onToggleFullWidth?: () => void;
+        onToggleShowProperties?: () => void;
         onToggleLocked: () => void;
         onAddSubpage: () => void;
         onDuplicate: () => void;
@@ -79,23 +79,31 @@
             </span>
         </button>
 
-        <button type="button" class="n-toggle-row" onclick={onToggleFullWidth}>
-            <span class="n-toggle-label">Full width</span>
-            <span class="n-switch" class:is-on={fullWidth}>
-                <span class="n-switch-thumb"></span>
-            </span>
-        </button>
+        {#if onToggleFullWidth}
+            <button
+                type="button"
+                class="n-toggle-row"
+                onclick={onToggleFullWidth}
+            >
+                <span class="n-toggle-label">Full width</span>
+                <span class="n-switch" class:is-on={fullWidth}>
+                    <span class="n-switch-thumb"></span>
+                </span>
+            </button>
+        {/if}
 
-        <button
-            type="button"
-            class="n-toggle-row"
-            onclick={onToggleShowProperties}
-        >
-            <span class="n-toggle-label">Show properties</span>
-            <span class="n-switch" class:is-on={showProperties}>
-                <span class="n-switch-thumb"></span>
-            </span>
-        </button>
+        {#if onToggleShowProperties}
+            <button
+                type="button"
+                class="n-toggle-row"
+                onclick={onToggleShowProperties}
+            >
+                <span class="n-toggle-label">Show properties</span>
+                <span class="n-switch" class:is-on={showProperties}>
+                    <span class="n-switch-thumb"></span>
+                </span>
+            </button>
+        {/if}
 
         <button type="button" class="n-toggle-row" onclick={onToggleLocked}>
             <span class="n-toggle-label"

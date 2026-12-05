@@ -642,6 +642,7 @@ export default class PustakamPlugin extends Plugin {
     }
 
     async openFileInLeaf(leaf: WorkspaceLeaf, target: TFile): Promise<void> {
+        this.sidePeekManager.closeForLeaf(leaf);
         if (target.extension === "base") {
             await leaf.setViewState({
                 type: DATABASE_VIEW_CONFIG.type,
@@ -661,9 +662,6 @@ export default class PustakamPlugin extends Plugin {
         if (!(target instanceof TFile)) return;
 
         const leaf = this.app.workspace.getLeaf(newTab ? "tab" : false);
-        if (!newTab) {
-            this.sidePeekManager.closeForLeaf(leaf);
-        }
         await this.openFileInLeaf(leaf, target);
     }
 

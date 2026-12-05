@@ -29,7 +29,7 @@ export class SidePeekManager {
     ): WorkspaceLeaf | null {
         const workspace = this.plugin.app.workspace;
 
-        if (preferredLeaf && preferredLeaf.getRoot() === workspace.rootSplit) {
+        if (preferredLeaf && this.isLeafAlive(preferredLeaf)) {
             return preferredLeaf;
         }
 
@@ -45,8 +45,8 @@ export class SidePeekManager {
             if (matched) return matched;
         }
 
-        const recent = workspace.getMostRecentLeaf(workspace.rootSplit);
-        if (recent) return recent;
+        const recent = workspace.getMostRecentLeaf();
+        if (recent && this.isLeafAlive(recent)) return recent;
 
         return workspace.getLeaf(false);
     }
@@ -69,15 +69,17 @@ export class SidePeekManager {
             if (
                 existing &&
                 existing !== sourceLeaf &&
+                this.isLeafAlive(existing) &&
                 existing.parent !== sourceLeaf.parent &&
-                this.isLeafAlive(existing)
+                existing.getContainer() === sourceLeaf.getContainer()
             ) {
                 await this.plugin.openFileInLeaf(existing, file);
                 return;
             }
-            workspace.setActiveLeaf(sourceLeaf, { focus: false });
         }
-        const splitLeaf = workspace.getLeaf("split", "vertical");
+        const splitLeaf = sourceLeaf
+            ? workspace.createLeafBySplit(sourceLeaf, "vertical")
+            : workspace.getLeaf("split", "vertical");
         if (sourceLeaf && splitLeaf !== sourceLeaf) {
             this.splitTargets.set(sourceLeaf, splitLeaf);
         }
@@ -116,7 +118,6 @@ export class SidePeekManager {
 
         if (chosenMode === "full") {
             if (leaf) {
-                this.closeForLeaf(leaf);
                 await this.plugin.openFileInLeaf(leaf, file);
             } else {
                 await this.plugin.openPath(file.path);

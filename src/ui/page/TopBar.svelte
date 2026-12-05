@@ -242,9 +242,8 @@
                         {lastEditedText}
                         onFontChange={(f: PageFont) => onFontChange?.(f)}
                         onToggleSmallText={() => onToggleSmallText?.()}
-                        onToggleFullWidth={() => onToggleFullWidth?.()}
-                        onToggleShowProperties={() =>
-                            onToggleShowProperties?.()}
+                        {onToggleFullWidth}
+                        {onToggleShowProperties}
                         onToggleLocked={() => onToggleLocked?.()}
                         onAddSubpage={() => onAddSubpage?.()}
                         onDuplicate={() => onDuplicate?.()}

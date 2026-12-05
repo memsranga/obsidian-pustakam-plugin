@@ -52,7 +52,7 @@
 
     function commitTextLike(): void {
         isOpen = false;
-        const trimmed = draft.trim();
+        const trimmed = String(draft ?? "").trim();
         if (column.type === "number") {
             if (!trimmed) {
                 onUpdate("");

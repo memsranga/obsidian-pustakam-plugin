@@ -119,6 +119,9 @@ export class PustakamSettingTab extends PluginSettingTab {
         const pageLayoutVisible = () =>
             this.settings.enablePustakamTheme &&
             !getThemeDescriptor(this.settings.theme).hidePageHeader;
+        const headerControlsVisible = () =>
+            !this.settings.enablePustakamTheme ||
+            !getThemeDescriptor(this.settings.theme).hidePageHeader;
         const headerDisabled = () =>
             !this.settings.showPageHeader ||
             (this.settings.enablePustakamTheme &&
@@ -145,7 +148,7 @@ export class PustakamSettingTab extends PluginSettingTab {
                         "Default page font",
                         "defaultFont",
                         {
-                            default: "Default (Sans-serif)",
+                            default: "Default (Theme font)",
                             serif: "Serif (Lyon / Georgia)",
                             mono: "Mono (iA Writer / Menlo)",
                         },
@@ -155,7 +158,7 @@ export class PustakamSettingTab extends PluginSettingTab {
                     this.toggle(
                         "Small text by default",
                         "defaultSmallText",
-                        "Use compact 14px body text and 32px page title scale by default.",
+                        "Use a smaller body text size by default.",
                         { visible: themeEnabled }
                     ),
                     this.toggle(
@@ -227,19 +230,26 @@ export class PustakamSettingTab extends PluginSettingTab {
                     this.toggle(
                         "Show page header",
                         "showPageHeader",
-                        "Display full-bleed cover, icon picker, editable title, and inline properties above note content."
+                        "Display full-bleed cover, icon picker, editable title, and inline properties above note content.",
+                        { visible: headerControlsVisible }
                     ),
                     this.toggle(
                         "Show page properties by default",
                         "showPageProperties",
                         "Render frontmatter properties as inline property rows under the page title.",
-                        { disabled: headerDisabled }
+                        {
+                            visible: headerControlsVisible,
+                            disabled: headerDisabled,
+                        }
                     ),
                     this.toggle(
                         "Show child subpage links",
                         "showSubpageList",
                         "Display clickable child page chips under the header on folder-note parent pages.",
-                        { disabled: headerDisabled }
+                        {
+                            visible: headerControlsVisible,
+                            disabled: headerDisabled,
+                        }
                     ),
                     this.toggle(
                         "Enable slash commands (/)",

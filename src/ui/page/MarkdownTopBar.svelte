@@ -3,6 +3,7 @@
     import { FRONTMATTER_KEYS } from "src/constants";
     import type PustakamPlugin from "src/main";
     import { parsePageMetaFromFrontmatter } from "src/page/pageMetadata";
+    import { getThemeDescriptor } from "src/themes/themeRegistry";
     import type { BreadcrumbItem, PageFont } from "src/types";
     import TopBar from "src/ui/page/TopBar.svelte";
     import { executeObsidianCommand } from "src/utils/obsidianInternals";
@@ -69,6 +70,11 @@
         const locked = Boolean(meta.locked);
         const tetherEnabled = plugin.settings.enableTether;
         const supportsPeek = plugin.supportsPeekDrawers();
+        const supportsPageLayout =
+            !plugin.settings.enablePustakamTheme ||
+            !getThemeDescriptor(plugin.settings.theme).hidePageHeader;
+        const hasPageHeader =
+            supportsPageLayout && plugin.settings.showPageHeader;
         const isTether = tetherEnabled && Boolean(meta.tether);
         const breadcrumbs = plugin.folderNoteService.getBreadcrumbs(target);
         const lastEditedText = formatRelativeEditTime(target.stat.mtime);
@@ -81,6 +87,8 @@
             locked,
             tetherEnabled,
             supportsPeek,
+            supportsPageLayout,
+            hasPageHeader,
             isTether,
             isReadingMode,
             wordCount,
@@ -153,18 +161,22 @@
             FRONTMATTER_KEYS.smallText,
             !snapshot.smallText
         )}
-    onToggleFullWidth={() =>
-        void onUpdatePageSetting(
-            currentFile,
-            FRONTMATTER_KEYS.fullWidth,
-            !snapshot.fullWidth
-        )}
-    onToggleShowProperties={() =>
-        void onUpdatePageSetting(
-            currentFile,
-            FRONTMATTER_KEYS.showProperties,
-            !snapshot.showProperties
-        )}
+    onToggleFullWidth={snapshot.supportsPageLayout
+        ? () =>
+              void onUpdatePageSetting(
+                  currentFile,
+                  FRONTMATTER_KEYS.fullWidth,
+                  !snapshot.fullWidth
+              )
+        : undefined}
+    onToggleShowProperties={snapshot.hasPageHeader
+        ? () =>
+              void onUpdatePageSetting(
+                  currentFile,
+                  FRONTMATTER_KEYS.showProperties,
+                  !snapshot.showProperties
+              )
+        : undefined}
     onToggleLocked={() =>
         void onUpdatePageSetting(
             currentFile,

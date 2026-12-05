@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { flushSync, mount, unmount } from "svelte";
+import { flushSync, mount, tick, unmount } from "svelte";
 import { TFile, type WorkspaceLeaf } from "obsidian";
 import { DEFAULT_SETTINGS } from "src/constants";
+import { createEmbeddedLiveEditor } from "src/editor/liveEditor";
 import type PustakamPlugin from "src/main";
 import { getThemeDescriptor } from "src/themes/themeRegistry";
 import type {
@@ -17,10 +18,12 @@ import type {
 } from "src/types";
 import OptionPicker from "src/ui/components/OptionPicker.svelte";
 import { closeAllPopovers } from "src/ui/components/popoverManager";
+import CellEditor from "src/ui/database/CellEditor.svelte";
 import DatabaseHeader from "src/ui/database/DatabaseHeader.svelte";
 import DatabaseToolbar from "src/ui/database/DatabaseToolbar.svelte";
 import FilterBar from "src/ui/database/FilterBar.svelte";
 import TableView from "src/ui/database/TableView.svelte";
+import { SidePeekManager } from "src/ui/drawers/sidePeekManager";
 import MarkdownTopBar from "src/ui/page/MarkdownTopBar.svelte";
 import TopBar from "src/ui/page/TopBar.svelte";
 import CoverPickerPopover from "src/ui/popups/CoverPickerPopover.svelte";
@@ -30,6 +33,9 @@ import { PluginReactiveState } from "src/ui/state/pluginState";
 vi.mock("obsidian", async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
     MarkdownView: class {},
+}));
+vi.mock("src/editor/liveEditor", () => ({
+    createEmbeddedLiveEditor: vi.fn(),
 }));
 
 const mountedComponents: Record<string, unknown>[] = [];
@@ -85,6 +91,124 @@ function clickButtonByText(root: ParentNode, text: string): HTMLButtonElement {
     return match;
 }
 
+describe("peek teardown on theme switching", () => {
+    it("saves dirty editor text with the latest frontmatter before destroying the drawer", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const scheduleTimer = vi.spyOn(globalThis, "setTimeout");
+        const cancelTimer = vi.spyOn(globalThis, "clearTimeout");
+        const root = {};
+        host.classList.add("workspace-leaf");
+        Object.assign(host, {
+            addClass: (name: string) => host.classList.add(name),
+            removeClass: (name: string) => host.classList.remove(name),
+            createDiv: ({ cls }: { cls: string }) => {
+                const child = document.createElement("div");
+                child.className = cls;
+                host.append(child);
+                return child;
+            },
+        });
+        const leaf = {
+            getRoot: () => root,
+            view: { containerEl: host },
+        } as unknown as WorkspaceLeaf;
+        const file = Object.assign(new TFile(), {
+            path: "Peek.md",
+            basename: "Peek",
+            stat: { mtime: 0 },
+        });
+        let content = "---\nlabel: initial\n---\nOriginal body\n";
+        const modify = vi.fn(async (_file: TFile, next: string) => {
+            content = next;
+        });
+        const editorEl = document.createElement("textarea");
+        const destroy = vi.fn(() => {
+            editorEl.value = "";
+        });
+        vi.mocked(createEmbeddedLiveEditor).mockImplementation(
+            (_app, container, _file, body, onChange) => {
+                editorEl.value = body;
+                editorEl.oninput = () => onChange(editorEl.value);
+                container.append(editorEl);
+                return {
+                    el: editorEl,
+                    getValue: () => editorEl.value,
+                    setValue: (text) => {
+                        editorEl.value = text;
+                    },
+                    setReadOnly: vi.fn(),
+                    focus: vi.fn(),
+                    destroy,
+                };
+            }
+        );
+        const settings = { ...DEFAULT_SETTINGS, showPageHeader: false };
+        const plugin = {
+            settings,
+            uiState: new PluginReactiveState(),
+            supportsPeekDrawers: () =>
+                getThemeDescriptor(settings.theme).supportsPeekDrawers,
+            isFavorite: () => false,
+            frontmatterHistory: { recordBodyEdit: vi.fn() },
+            folderNoteService: { getChildPages: () => [] },
+            databaseService: {
+                loadVaultTypes: async () => ({}),
+                findBaseForFile: async () => null,
+            },
+            app: {
+                workspace: {
+                    rootSplit: root,
+                    iterateAllLeaves: (cb: (leaf: WorkspaceLeaf) => void) =>
+                        cb(leaf),
+                },
+                metadataCache: { getFileCache: () => ({ frontmatter: {} }) },
+                vault: { read: async () => content, modify },
+            },
+        };
+        const manager = new SidePeekManager(
+            plugin as unknown as PustakamPlugin
+        );
+        try {
+            await manager.openFile(file, "side", leaf);
+            flushSync();
+            await tick();
+            await tick();
+            expect(createEmbeddedLiveEditor).toHaveBeenCalledOnce();
+            editorEl.value = "Edited body\n";
+            editorEl.dispatchEvent(new Event("input", { bubbles: true }));
+            const saveTimerIndex = scheduleTimer.mock.calls.findIndex(
+                ([, delay]) => delay === 300
+            );
+            const saveTimer: unknown =
+                scheduleTimer.mock.results[saveTimerIndex]?.value;
+            expect(saveTimer).toBeDefined();
+            content = "---\nlabel: latest\n---\nOriginal body\n";
+            settings.theme = "vscode";
+            manager.syncSettings();
+            flushSync();
+            await tick();
+            await tick();
+
+            expect(content).toBe("---\nlabel: latest\n---\nEdited body\n");
+            expect(modify).toHaveBeenCalledOnce();
+            expect(destroy).toHaveBeenCalledOnce();
+            expect(host.querySelector(".pustakam-peek-host")).toBeNull();
+            expect(host.classList.contains("pustakam-leaf-has-peek")).toBe(
+                false
+            );
+            expect(cancelTimer).toHaveBeenCalledWith(saveTimer);
+            await vi.advanceTimersByTimeAsync(300);
+            expect(modify).toHaveBeenCalledOnce();
+        } finally {
+            manager.close();
+            scheduleTimer.mockRestore();
+            cancelTimer.mockRestore();
+            vi.useRealTimers();
+            vi.mocked(createEmbeddedLiveEditor).mockReset();
+        }
+    });
+});
+
 describe("TopBar and PageStylePopover interactions (items 1, 2, 3, 4)", () => {
     it("updates peek availability when switching themes without hiding Tether or unlock actions", () => {
         const file = Object.assign(new TFile(), {
@@ -125,6 +249,19 @@ describe("TopBar and PageStylePopover interactions (items 1, 2, 3, 4)", () => {
         });
 
         expect(host.querySelector('[title="Open in side peek"]')).toBeNull();
+        realClick(
+            host.querySelector<HTMLButtonElement>(
+                '[title="Page style & options"]'
+            )!
+        );
+        let popover = document.body.querySelector("[data-pustakam-popover]")!;
+        expect(popover.textContent).not.toContain("Full width");
+        expect(popover.textContent).not.toContain("Show properties");
+        clickButtonByText(popover, "Small text");
+        document.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+        );
+        flushSync();
         expect(
             host.querySelector('[aria-label="Unlock to edit"]')
         ).not.toBeNull();
@@ -145,6 +282,18 @@ describe("TopBar and PageStylePopover interactions (items 1, 2, 3, 4)", () => {
 
         settings.theme = "notion";
         plugin.uiState.settings.notify();
+        flushSync();
+        realClick(
+            host.querySelector<HTMLButtonElement>(
+                '[title="Page style & options"]'
+            )!
+        );
+        popover = document.body.querySelector("[data-pustakam-popover]")!;
+        expect(popover.textContent).toContain("Full width");
+        expect(popover.textContent).toContain("Show properties");
+        document.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+        );
         flushSync();
         realClick(
             host.querySelector<HTMLButtonElement>(
@@ -388,6 +537,41 @@ describe("DatabaseToolbar popovers (items 8, 9, 10)", () => {
         flushSync();
         clickButtonByText(propsPop, "Add");
         expect(onAddProperty).toHaveBeenCalledWith("Source", "select");
+    });
+});
+
+describe("CellEditor numeric edits", () => {
+    it.each([
+        ["13", "Enter", 13],
+        ["-1.5", "blur", -1.5],
+        ["", "Enter", ""],
+    ])("commits %j on %s", (value, action, expected) => {
+        const onUpdate = vi.fn();
+        const column: ResolvedPropertyColumn = {
+            key: "Number",
+            displayName: "Number",
+            type: "number",
+            options: [],
+            optionColors: {},
+            width: 120,
+            visible: true,
+        };
+        mountComponent(CellEditor, { column, value: 3, onUpdate });
+        realClick(host.querySelector<HTMLElement>(".n-cell-trigger")!);
+        const input = host.querySelector<HTMLInputElement>("input")!;
+        input.value = String(value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        flushSync();
+        input.dispatchEvent(
+            action === "blur"
+                ? new Event("blur")
+                : new KeyboardEvent("keydown", {
+                      key: "Enter",
+                      bubbles: true,
+                  })
+        );
+        flushSync();
+        expect(onUpdate).toHaveBeenCalledWith(expected);
     });
 });
 
