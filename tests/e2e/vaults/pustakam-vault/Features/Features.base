@@ -1,0 +1,119 @@
+filters:
+  and:
+    - note["base"] == link("Features.base")
+properties:
+  file.name:
+    displayName: Feature
+  Area:
+    displayName: Area
+  Status:
+    displayName: Status
+  Themes:
+    displayName: Themes
+  Since:
+    displayName: Since
+  Mobile:
+    displayName: Mobile
+  Priority:
+    displayName: Priority
+views:
+  - type: table
+    name: All Features
+    order:
+      - file.name
+      - Area
+      - Status
+      - Themes
+      - Since
+      - Mobile
+      - Priority
+    sort:
+      - property: Priority
+        direction: ASC
+    columnSize:
+      file.name: 260
+      Area: 130
+      Status: 120
+      Themes: 210
+      Since: 90
+      Mobile: 85
+      Priority: 90
+  - type: table
+    name: By Area
+    order:
+      - file.name
+      - Status
+      - Themes
+      - Since
+    sort:
+      - property: Priority
+        direction: ASC
+  - type: cards
+    name: Showcase
+    order:
+      - file.name
+      - Area
+      - Status
+      - Since
+    sort:
+      - property: Priority
+        direction: ASC
+  - type: list
+    name: Compact List
+    order:
+      - file.name
+      - Area
+      - Since
+    sort:
+      - property: Priority
+        direction: ASC
+pustakam:
+  title: Features
+  icon: lucide:layers
+  cover: "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)"
+  description: Core workspace capabilities shipped in Pustakam.
+  properties:
+    Area:
+      type: select
+      optionColors:
+        Workspace: blue
+        Editor: purple
+        Databases: green
+        Reading: orange
+      optionOrder:
+        - Workspace
+        - Editor
+        - Databases
+        - Reading
+    Status:
+      type: select
+      optionColors:
+        Shipped: green
+        Optional: yellow
+      optionOrder:
+        - Shipped
+        - Optional
+    Themes:
+      type: multi_select
+      optionColors:
+        Notion: blue
+        VS Code: purple
+        Default: gray
+      optionOrder:
+        - Notion
+        - VS Code
+        - Default
+    Since:
+      type: text
+    Mobile:
+      type: checkbox
+    Priority:
+      type: number
+  views:
+    By Area:
+      type: board
+      groupBy: Area
+    Showcase:
+      type: gallery
+      cardSize: medium
+      cardPreview: cover

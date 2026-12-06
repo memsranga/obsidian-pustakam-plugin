@@ -1,0 +1,81 @@
+filters:
+  and:
+    - note["base"] == link("Releases.base")
+properties:
+  file.name:
+    displayName: Release
+  Version:
+    displayName: Version
+  Min Obsidian:
+    displayName: Min Obsidian
+  Released:
+    displayName: Released
+  Highlights:
+    displayName: Highlights
+  Latest:
+    displayName: Latest
+  GitHub Release:
+    displayName: GitHub Release
+views:
+  - type: table
+    name: Release History
+    order:
+      - file.name
+      - Version
+      - Released
+      - Min Obsidian
+      - Highlights
+      - Latest
+      - GitHub Release
+    sort:
+      - property: Released
+        direction: DESC
+      - property: Version
+        direction: DESC
+    columnSize:
+      file.name: 170
+      Version: 95
+      Released: 120
+      Min Obsidian: 120
+      Highlights: 220
+      Latest: 80
+      GitHub Release: 230
+  - type: list
+    name: Release List
+    order:
+      - file.name
+      - Released
+      - Highlights
+    sort:
+      - property: Released
+        direction: DESC
+pustakam:
+  title: Releases
+  icon: lucide:rocket
+  cover: "linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)"
+  description: Published GitHub releases of obsidian-pustakam-plugin.
+  properties:
+    Version:
+      type: text
+    Min Obsidian:
+      type: text
+    Released:
+      type: date
+    Highlights:
+      type: multi_select
+      optionColors:
+        Themes: purple
+        Tether: orange
+        Databases: green
+        Sidebar: blue
+        Fixes: gray
+      optionOrder:
+        - Themes
+        - Tether
+        - Databases
+        - Sidebar
+        - Fixes
+    Latest:
+      type: checkbox
+    GitHub Release:
+      type: url

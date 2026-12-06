@@ -1,0 +1,133 @@
+filters:
+  and:
+    - note["base"] == link("Roadmap.base")
+properties:
+  file.name:
+    displayName: Milestone
+  Stage:
+    displayName: Stage
+  Category:
+    displayName: Category
+  Target:
+    displayName: Target
+  Shipped Date:
+    displayName: Shipped Date
+  Effort:
+    displayName: Effort
+  Public:
+    displayName: Public
+  Release URL:
+    displayName: Release URL
+views:
+  - type: table
+    name: Roadmap Table
+    order:
+      - file.name
+      - Stage
+      - Category
+      - Target
+      - Shipped Date
+      - Effort
+      - Public
+      - Release URL
+    sort:
+      - property: Shipped Date
+        direction: DESC
+      - property: file.name
+        direction: ASC
+    columnSize:
+      file.name: 280
+      Stage: 120
+      Category: 200
+      Target: 95
+      Shipped Date: 130
+      Effort: 85
+      Public: 80
+      Release URL: 220
+  - type: table
+    name: Kanban Board
+    order:
+      - file.name
+      - Category
+      - Target
+      - Effort
+    sort:
+      - property: Target
+        direction: DESC
+  - type: table
+    name: Shipped Only
+    order:
+      - file.name
+      - Target
+      - Shipped Date
+      - Category
+      - Release URL
+    sort:
+      - property: Shipped Date
+        direction: DESC
+  - type: cards
+    name: Gallery
+    order:
+      - file.name
+      - Stage
+      - Target
+      - Category
+    sort:
+      - property: Shipped Date
+        direction: DESC
+pustakam:
+  title: Product Roadmap
+  icon: lucide:map
+  cover: "linear-gradient(135deg, #f6d365 0%, #fda085 100%)"
+  description: Shipped releases and future exploration areas for Pustakam.
+  properties:
+    Stage:
+      type: select
+      optionColors:
+        Exploring: yellow
+        Planned: blue
+        Shipped: green
+      optionOrder:
+        - Exploring
+        - Planned
+        - Shipped
+    Category:
+      type: multi_select
+      optionColors:
+        Themes: purple
+        Databases: green
+        Reading: orange
+        Workspace: blue
+        Editor: pink
+      optionOrder:
+        - Workspace
+        - Themes
+        - Databases
+        - Editor
+        - Reading
+    Target:
+      type: text
+    Shipped Date:
+      type: date
+    Effort:
+      type: number
+    Public:
+      type: checkbox
+    Release URL:
+      type: url
+  views:
+    Kanban Board:
+      type: board
+      groupBy: Stage
+    Shipped Only:
+      filter:
+        conjunction: and
+        rules:
+          - id: rule-shipped
+            property: Stage
+            operator: is
+            value: Shipped
+    Gallery:
+      type: gallery
+      cardSize: medium
+      cardPreview: content

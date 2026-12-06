@@ -2,7 +2,7 @@
 
 Pustakam turns Obsidian into a calm, structured workspace with Notion Light and Dark and VS Code Dark Modern and Light Modern themes. All of your notes stay plain local Markdown and standard `.base` files on disk.
 
-![Pustakam comparison demo showing Obsidian pages, databases, Side Peek, Tether Focus Read, slash commands, and Quick Find](docs/demo.gif)
+![Pustakam comparison demo showing Obsidian, Notion Light and Dark, and VS Code Light and Dark across pages, databases, Side Peek and Split Tabs, Tether Focus Read with annotations, slash commands, and Quick Find](docs/demo.gif)
 
 ## Features
 

@@ -10,6 +10,8 @@ export default defineConfig(
         "node_modules",
         "dist",
         "coverage",
+        ".obsidian-cache",
+        "artifacts",
         "main.js",
         "styles.css",
         "data.json",
@@ -20,7 +22,7 @@ export default defineConfig(
     ...obsidianmd.configs.recommended,
     ...eslintPluginSvelte.configs["flat/prettier"],
     {
-        files: ["**/*.ts"],
+        files: ["**/*.{ts,mts}"],
         languageOptions: {
             parserOptions: {
                 projectService: true,
@@ -74,7 +76,7 @@ export default defineConfig(
         },
     },
     {
-        files: ["tests/**/*.ts"],
+        files: ["tests/**/*.{ts,mts}"],
         rules: {
             "@typescript-eslint/unbound-method": "off",
         },

@@ -131,6 +131,12 @@ body.pustakam-theme .pustakam-page-header-host {
     display: none !important;
 }
 
+.pustakam-page-leaf .metadata-property[data-property-key^="pustakam-"],
+.pustakam-page-leaf .metadata-property[data-property-key="tether"],
+.pustakam-page-leaf .metadata-property[data-property-key="tether_annotations"] {
+    display: none !important;
+}
+
 .pustakam-page-leaf.pustakam-locked .cm-content {
     user-select: text;
 }

@@ -27,6 +27,7 @@ function createPlugin(saved: Partial<PustakamSettings> | null): PustakamPlugin {
     return Object.assign(Object.create(PustakamPlugin.prototype), {
         uiState: new PluginReactiveState(),
         loadData: vi.fn().mockResolvedValue(saved),
+        saveData: vi.fn().mockResolvedValue(undefined),
         registerThemedDocument: vi.fn(),
     }) as PustakamPlugin;
 }
@@ -170,9 +171,16 @@ describe("opening files in a reused leaf", () => {
                 path: `Theme QA.${extension}`,
                 extension,
             });
+            const refreshSidebar = vi.fn();
             Object.assign(plugin, {
-                app: { workspace: { setActiveLeaf: vi.fn() } },
+                app: {
+                    workspace: {
+                        setActiveLeaf: vi.fn(),
+                        getLeavesOfType: vi.fn(() => []),
+                    },
+                },
                 sidePeekManager: { closeForLeaf },
+                refreshSidebar,
                 settings: { ...DEFAULT_SETTINGS },
             });
             await plugin.openFileInLeaf(leaf, file);
@@ -182,6 +190,8 @@ describe("opening files in a reused leaf", () => {
             expect(closeForLeaf.mock.invocationCallOrder[0]).toBeLessThan(
                 open.mock.invocationCallOrder[0]!
             );
+            expect(plugin.settings.recentPaths[0]).toBe(file.path);
+            expect(refreshSidebar).toHaveBeenCalledOnce();
         }
     );
 });

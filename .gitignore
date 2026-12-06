@@ -3,5 +3,8 @@ main.js
 styles.css
 data.json
 coverage/
+.obsidian-cache/
+artifacts/
+tests/e2e/vaults/*/.obsidian/
 .DS_Store
 *.log

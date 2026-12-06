@@ -186,6 +186,15 @@ export default class PustakamPlugin extends Plugin {
         );
 
         this.registerEvent(
+            this.app.workspace.on("file-open", (file) => {
+                if (file) {
+                    void this.recordRecentPath(file.path);
+                }
+                this.refreshSidebar();
+            })
+        );
+
+        this.registerEvent(
             this.app.workspace.on("layout-change", () => {
                 this.deduplicateSidebarLeaves();
                 this.sidePeekManager.pruneClosedLeaves();
@@ -650,11 +659,15 @@ export default class PustakamPlugin extends Plugin {
                 state: { file: target.path },
             });
             this.app.workspace.setActiveLeaf(leaf, { focus: true });
+            await this.recordRecentPath(target.path);
+            this.refreshSidebar();
             return;
         }
 
         await leaf.openFile(target, { active: true });
         this.app.workspace.setActiveLeaf(leaf, { focus: true });
+        await this.recordRecentPath(target.path);
+        this.refreshSidebar();
     }
 
     async openPath(filePath: string, newTab = false): Promise<void> {

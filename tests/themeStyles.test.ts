@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { compile } from "sass";
 
 const vscodeStyles = compile("src/styles/themes/_vscode.scss").css;
+const editorStyles = compile("src/styles/_editor.scss").css;
 
 afterEach(() => {
     document.body.className = "";
@@ -30,4 +31,39 @@ describe("VS Code Activity Bar", () => {
             expect(getComputedStyle(ribbon).display).toBe("none");
         }
     );
+});
+
+describe("Native properties metadata filtering", () => {
+    it("hides internal Pustakam and Tether frontmatter rows while keeping user properties visible", () => {
+        const style = document.createElement("style");
+        style.textContent = editorStyles;
+        const leaf = document.createElement("div");
+        leaf.className = "pustakam-page-leaf";
+
+        const makeProp = (key: string) => {
+            const el = document.createElement("div");
+            el.className = "metadata-property";
+            el.setAttribute("data-property-key", key);
+            leaf.appendChild(el);
+            return el;
+        };
+
+        const hiddenProps = [
+            makeProp("pustakam-icon"),
+            makeProp("pustakam-cover"),
+            makeProp("pustakam-locked"),
+            makeProp("tether"),
+            makeProp("tether_annotations"),
+        ];
+        const visibleProps = [makeProp("version"), makeProp("tags")];
+
+        document.body.append(style, leaf);
+
+        for (const el of hiddenProps) {
+            expect(getComputedStyle(el).display).toBe("none");
+        }
+        for (const el of visibleProps) {
+            expect(getComputedStyle(el).display).not.toBe("none");
+        }
+    });
 });

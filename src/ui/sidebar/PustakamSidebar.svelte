@@ -123,8 +123,8 @@
 
     async function handleNewRootPage(): Promise<void> {
         const file = await plugin.folderNoteService.createPage("", "Untitled");
-        refresh();
         await plugin.openPath(file.path);
+        refresh();
     }
 
     async function handleNewDatabase(): Promise<void> {
@@ -132,8 +132,8 @@
             "",
             "Untitled Database"
         );
-        refresh();
         await plugin.openPath(baseFile.path);
+        refresh();
     }
 
     async function handleRename(

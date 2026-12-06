@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { TFile, TFolder, type App } from "obsidian";
+import { DEFAULT_SETTINGS } from "src/constants";
+import { FolderNoteService } from "src/nesting/folderNoteService";
 import {
     buildBreadcrumbsForPath,
     buildPageTree,
@@ -140,5 +143,53 @@ describe("treeBuilder", () => {
             ["Thoughts", "💭 Thoughts/💭 Thoughts.base"],
             ["TikLoom", "💭 Thoughts/TikLoom/TikLoom.md"],
         ]);
+    });
+
+    it("hides a newly created database starter row before metadataCache indexes it", async () => {
+        const items = new Map<string, TFile | TFolder>();
+        const makeFolder = (p: string): TFolder => {
+            const name = p.split("/").pop() ?? p;
+            const folder = Object.assign(new TFolder(), {
+                path: p,
+                name,
+                children: [],
+                isRoot: () => p === "",
+            });
+            items.set(p, folder);
+            return folder;
+        };
+        const makeFile = (p: string): TFile => {
+            const name = p.split("/").pop() ?? p;
+            const dot = name.lastIndexOf(".");
+            const file = Object.assign(new TFile(), {
+                path: p,
+                name,
+                basename: dot >= 0 ? name.slice(0, dot) : name,
+                extension: dot >= 0 ? name.slice(dot + 1) : "",
+            });
+            items.set(p, file);
+            return file;
+        };
+
+        const app = {
+            vault: {
+                configDir: ".obsidian",
+                getAbstractFileByPath: (p: string) => items.get(p) ?? null,
+                getAllLoadedFiles: () => [...items.values()],
+                createFolder: async (p: string) => makeFolder(p),
+                create: async (p: string) => makeFile(p),
+            },
+            metadataCache: {
+                getFileCache: () => null,
+            },
+        } as unknown as App;
+
+        const service = new FolderNoteService(app, () => DEFAULT_SETTINGS);
+        await service.createDatabase("", "Roadmap");
+
+        const tree = service.buildVaultTree();
+        const dbNode = tree.find((node) => node.title === "Roadmap");
+        expect(dbNode?.kind).toBe("database");
+        expect(dbNode?.children).toEqual([]);
     });
 });

@@ -264,7 +264,7 @@
         overflow: visible;
     }
 
-    .n-cell-trigger.is-number {
+    .n-cell:not(.is-property) .n-cell-trigger.is-number {
         justify-content: flex-end;
     }
 
@@ -320,7 +320,7 @@
         outline-offset: -2px;
     }
 
-    .n-cell-input.is-number {
+    .n-cell:not(.is-property) .n-cell-input.is-number {
         text-align: right;
     }
 

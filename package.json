@@ -1,6 +1,6 @@
 {
     "name": "obsidian-pustakam-plugin",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "description": "Clean workspace UI, nested pages, slash commands, databases, views, filters, and drawers for Obsidian.",
     "main": "main.js",
     "scripts": {
@@ -13,6 +13,7 @@
         "tsc": "tsc --noEmit",
         "svelte": "svelte-check --tsconfig ./tsconfig.json",
         "test": "vitest run",
+        "test:e2e": "npm run build && tsc --noEmit -p tests/e2e/tsconfig.json && wdio run tests/e2e/wdio.conf.mts",
         "test:watch": "vitest",
         "test:coverage": "vitest run --coverage",
         "all": "npm run tsc && npm run svelte && npm run format && npm run lint && npm run test"
@@ -35,12 +36,19 @@
         "@types/node": "^22.15.17",
         "@typescript-eslint/parser": "^8.50.0",
         "@vitest/coverage-v8": "^4.0.0",
+        "@types/mocha": "^10.0.10",
+        "@wdio/cli": "^9.0.0",
+        "@wdio/globals": "^9.0.0",
+        "@wdio/local-runner": "^9.0.0",
+        "@wdio/mocha-framework": "^9.0.0",
+        "@wdio/types": "^9.0.0",
         "esbuild": "^0.28.2",
         "esbuild-svelte": "^0.9.5",
         "eslint": "^10.0.0",
         "eslint-plugin-obsidianmd": "^0.6.0",
         "eslint-plugin-svelte": "^3.15.0",
         "happy-dom": "^21.0.4",
+        "mocha": "^11.0.0",
         "obsidian": "^1.14.4",
         "prettier": "^3.8.0",
         "prettier-plugin-svelte": "^3.4.0",
@@ -51,7 +59,11 @@
         "tslib": "^2.8.1",
         "typescript": "^5.9.3",
         "typescript-eslint": "^8.50.0",
-        "vitest": "^4.0.0"
+        "vitest": "^4.0.0",
+        "tsx": "^4.0.0",
+        "wdio-obsidian-reporter": "^3.5.0",
+        "wdio-obsidian-service": "^3.5.0",
+        "webdriverio": "^9.18.1"
     },
     "dependencies": {
         "@codemirror/state": "^6.5.2",

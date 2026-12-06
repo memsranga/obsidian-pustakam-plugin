@@ -21,6 +21,8 @@ import type {
 } from "src/types";
 
 export class FolderNoteService {
+    private pendingDatabaseRowPaths = new Set<string>();
+
     constructor(
         private app: App,
         private getSettings: () => PustakamSettings
@@ -37,6 +39,11 @@ export class FolderNoteService {
             icon = meta.icon;
             if (fm && typeof fm.base === "string" && fm.base.trim() !== "") {
                 isDatabaseRow = true;
+                this.pendingDatabaseRowPaths.delete(file.path);
+            } else if (!cache && this.pendingDatabaseRowPaths.has(file.path)) {
+                isDatabaseRow = true;
+            } else if (cache) {
+                this.pendingDatabaseRowPaths.delete(file.path);
             }
         }
         return {
@@ -239,6 +246,7 @@ export class FolderNoteService {
                     ? target.parent.path
                     : "";
             const child = await this.createPage(folderPath, title);
+            this.pendingDatabaseRowPaths.add(child.path);
             await this.app.fileManager.processFrontMatter(
                 child,
                 (fm: Record<string, unknown>) => {
@@ -336,6 +344,7 @@ export class FolderNoteService {
         );
 
         const rowPath = normalizePath(`${dbFolder}/First item.md`);
+        this.pendingDatabaseRowPaths.add(rowPath);
         const today = new Date().toISOString().slice(0, 10);
         await this.app.vault.create(
             rowPath,
