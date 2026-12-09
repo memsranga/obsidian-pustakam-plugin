@@ -42,8 +42,11 @@
 
     function buildRecentItems(): RecentItem[] {
         const items: RecentItem[] = [];
+        const seen = new Set<string>();
         for (const p of plugin.settings.recentPaths) {
             if (items.length >= 5) break;
+            if (seen.has(p)) continue;
+            seen.add(p);
             const file = plugin.app.vault.getAbstractFileByPath(p);
             if (!(file instanceof TFile)) continue;
             if (file.extension !== "md" && file.extension !== "base") continue;

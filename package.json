@@ -1,6 +1,6 @@
 {
     "name": "obsidian-pustakam-plugin",
-    "version": "1.5.0",
+    "version": "1.5.1",
     "description": "Clean workspace UI, nested pages, slash commands, databases, views, filters, and drawers for Obsidian.",
     "main": "main.js",
     "scripts": {
@@ -14,6 +14,8 @@
         "svelte": "svelte-check --tsconfig ./tsconfig.json",
         "test": "vitest run",
         "test:e2e": "npm run build && tsc --noEmit -p tests/e2e/tsconfig.json && wdio run tests/e2e/wdio.conf.mts",
+        "test:e2e:mobile": "npm run build && tsc --noEmit -p tests/e2e/tsconfig.json && wdio run tests/e2e/wdio.mobile.conf.mts",
+        "test:e2e:all": "npm run test:e2e && npm run test:e2e:mobile",
         "test:watch": "vitest",
         "test:coverage": "vitest run --coverage",
         "all": "npm run tsc && npm run svelte && npm run format && npm run lint && npm run test"

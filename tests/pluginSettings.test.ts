@@ -194,4 +194,23 @@ describe("opening files in a reused leaf", () => {
             expect(refreshSidebar).toHaveBeenCalledOnce();
         }
     );
+
+    it("deduplicates tracked paths when a rename collides with an existing entry", async () => {
+        const plugin = createPlugin(null);
+        plugin.settings = {
+            ...DEFAULT_SETTINGS,
+            recentPaths: ["Guide.md", "Guide/Guide.md", "Other.md"],
+            favorites: ["Guide.md", "Guide/Guide.md"],
+            expandedPaths: ["Guide.md", "Guide/Guide.md"],
+        };
+
+        await plugin.migrateTrackedPath("Guide.md", "Guide/Guide.md");
+
+        expect(plugin.settings.recentPaths).toEqual([
+            "Guide/Guide.md",
+            "Other.md",
+        ]);
+        expect(plugin.settings.favorites).toEqual(["Guide/Guide.md"]);
+        expect(plugin.settings.expandedPaths).toEqual(["Guide/Guide.md"]);
+    });
 });

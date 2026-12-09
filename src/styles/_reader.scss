@@ -63,7 +63,7 @@ body.theme-dark .pustakam-focus-reader {
     -webkit-app-region: drag;
 }
 
-body.is-hidden-frameless .pustakam-focus-reader .fr-topbar {
+body.is-hidden-frameless:not(.is-mobile) .pustakam-focus-reader .fr-topbar {
     padding-left: 84px;
 }
 

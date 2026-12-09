@@ -453,6 +453,12 @@
         user-select: none;
     }
 
+    @media (max-width: 640px) {
+        .n-edited-meta {
+            display: none;
+        }
+    }
+
     .n-tether-badge {
         appearance: none;
         border: none;

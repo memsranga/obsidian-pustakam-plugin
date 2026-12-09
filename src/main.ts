@@ -806,14 +806,23 @@ export default class PustakamPlugin extends Plugin {
 
     async migrateTrackedPath(oldPath: string, newPath: string): Promise<void> {
         let changed = false;
-        const replaceIn = (arr: string[]): string[] =>
-            arr.map((item) => {
+        const replaceIn = (arr: string[]): string[] => {
+            const seen = new Set<string>();
+            const out: string[] = [];
+            for (const item of arr) {
+                const next = item === oldPath ? newPath : item;
                 if (item === oldPath) {
                     changed = true;
-                    return newPath;
                 }
-                return item;
-            });
+                if (seen.has(next)) {
+                    changed = true;
+                    continue;
+                }
+                seen.add(next);
+                out.push(next);
+            }
+            return out;
+        };
 
         this.settings.favorites = replaceIn(this.settings.favorites);
         this.settings.expandedPaths = replaceIn(this.settings.expandedPaths);
