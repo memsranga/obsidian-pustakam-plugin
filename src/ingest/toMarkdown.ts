@@ -1,6 +1,6 @@
 import { FRONTMATTER_KEYS, TETHER_DEFAULT_ICON } from "src/constants";
 import { splitFrontmatter } from "src/editor/frontmatterSplit";
-import { stringify } from "yaml";
+import { parse as parseYaml, stringify } from "yaml";
 import { arxivUrls, parseArxivId } from "./arxiv";
 import type { ImportedArticle, IngestBlock, IngestInlineMark } from "./types";
 
@@ -384,4 +384,116 @@ export function extractUrlFromFrontmatter(
         }
     }
     return null;
+}
+
+const HEADING_LINE_RE = /^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
+const FENCE_OR_RULE_RE =
+    /^ {0,3}(?:`{3,}|~{3,}|(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/;
+
+function stripPastedFrontmatter(content: string): {
+    body: string;
+    frontmatterTitle?: string;
+} {
+    const { fm, body } = splitFrontmatter(content);
+    if (!fm) return { body: content };
+    const inner = fm.replace(/^---\n/, "").replace(/\n---(?:\n|$)/, "");
+    try {
+        const parsed: unknown = parseYaml(inner);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            const titleValue = (parsed as Record<string, unknown>).title;
+            const frontmatterTitle =
+                typeof titleValue === "string" && titleValue.trim()
+                    ? titleValue.trim()
+                    : undefined;
+            return {
+                body,
+                ...(frontmatterTitle && { frontmatterTitle }),
+            };
+        }
+    } catch {
+        return { body: content };
+    }
+    return { body: content };
+}
+
+function deriveTitleFromBody(body: string): string {
+    for (const rawLine of body.split("\n")) {
+        const line = rawLine.trim();
+        if (!line || FENCE_OR_RULE_RE.test(line)) continue;
+        const headingMatch = HEADING_LINE_RE.exec(line);
+        const raw = headingMatch?.[1] ?? line;
+        const cleaned = raw
+            .replace(/^>\s+/, "")
+            .replace(/^(?:[-*+]|\d+[.)])\s+/, "")
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+            .replace(/[*_`~]/g, "")
+            .trim();
+        if (cleaned) return cleaned;
+    }
+    return "Untitled";
+}
+
+function bodyStartsWithHeading(body: string, title: string): boolean {
+    const firstLine =
+        body
+            .split("\n")
+            .map((line) => line.trim())
+            .find((line) => line.length > 0) ?? "";
+    const match = HEADING_LINE_RE.exec(firstLine);
+    if (!match?.[1]) return false;
+    return (
+        safeNoteTitle(match[1]).toLowerCase() ===
+        safeNoteTitle(title).toLowerCase()
+    );
+}
+
+export function prepareManualNote(input: { title?: string; content: string }): {
+    title: string;
+    explicitTitle: string;
+    body: string;
+} {
+    const normalized = input.content.replace(/\r\n?/g, "\n");
+    const { body, frontmatterTitle } = stripPastedFrontmatter(normalized);
+    const trimmedBody = body.trim();
+    const explicitTitle = (input.title ?? "").trim();
+    const title =
+        explicitTitle || frontmatterTitle || deriveTitleFromBody(trimmedBody);
+    return { title, explicitTitle, body: trimmedBody };
+}
+
+export function manualNoteBodyToMarkdown(
+    body: string,
+    headingTitle: string
+): string {
+    const trimmedBody = body.trim();
+    const trimmedTitle = headingTitle.trim();
+    if (!trimmedBody) return "";
+    if (!trimmedTitle || bodyStartsWithHeading(trimmedBody, trimmedTitle)) {
+        return trimmedBody;
+    }
+    return `# ${trimmedTitle}\n\n${trimmedBody}`;
+}
+
+export function manualNoteToMarkdown(
+    input: { title?: string; content: string },
+    importedAt = new Date()
+): { fileTitle: string; markdown: string } {
+    const { title, explicitTitle, body } = prepareManualNote(input);
+    const frontmatterObj: Record<string, string | boolean> = {
+        [FRONTMATTER_KEYS.tether]: true,
+        [FRONTMATTER_KEYS.locked]: true,
+        [FRONTMATTER_KEYS.icon]: TETHER_DEFAULT_ICON,
+        imported_at: importedAt.toISOString(),
+    };
+    const fm = `---\n${stringify(frontmatterObj).trimEnd()}\n---`;
+    const fileTitle = safeNoteTitle(title);
+    const includeHeading =
+        explicitTitle !== "" && fileTitle !== explicitTitle
+            ? explicitTitle
+            : "";
+    const renderedBody = manualNoteBodyToMarkdown(body, includeHeading);
+    return {
+        fileTitle,
+        markdown: `${fm}\n\n${renderedBody}\n`,
+    };
 }

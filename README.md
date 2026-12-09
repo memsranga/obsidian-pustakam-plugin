@@ -14,7 +14,7 @@ Pustakam turns Obsidian into a calm, structured workspace with Notion Light and 
 - **Databases over `.base` files.** Switch between Table, Board, Gallery, and List views with filters, multi-column sorting, resizable columns, and inline cell editing while staying compatible with Obsidian Bases.
 - **Side Peek and Center Peek.** Open any page or database entry in a resizable side drawer or centered modal without losing your place. VS Code opens entries in split tabs or new tabs instead of peek drawers.
 - **Quick Find.** Jump to any page or database with fuzzy search and recent-first ordering.
-- **Tether reading mode.** Optional toggle in Settings that enables Focus Read, a full-window reading view with a toggleable 5-line lightbox ruler and sentence plus word hover highlights, along with web and arXiv article import into the current page or a linked subpage.
+- **Tether reading mode.** Optional toggle in Settings that enables Focus Read, a full-window reading view with a toggleable 5-line lightbox ruler and sentence plus word hover highlights, along with web, arXiv, and manual Markdown or plain-text note import into the current page, a linked subpage, or the vault root.
 - **Tether annotations.** Select text in Focus Read to save a highlight or comment. Open the annotations panel to edit comments or delete annotations. Annotations stay in the note's `tether_annotations` frontmatter, separate from the article body.
 - **Locked article pages.** Newly generated Tether pages are locked by default. Select **Unlock to edit** to change the article. Selection, copying, and annotations still work while locked. Imports into an existing note preserve its current lock setting.
 

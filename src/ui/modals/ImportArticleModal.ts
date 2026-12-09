@@ -1,5 +1,5 @@
 import { Modal, type TFile } from "obsidian";
-import type { ImportPlacement } from "src/ingest/importService";
+import type { ImportMode, ImportPlacement } from "src/ingest/importService";
 import type PustakamPlugin from "src/main";
 import { mount, unmount } from "svelte";
 import ImportArticleContent from "./ImportArticleContent.svelte";
@@ -7,6 +7,7 @@ import ImportArticleContent from "./ImportArticleContent.svelte";
 export interface ImportArticleModalOptions {
     parentFile: TFile | null;
     defaultPlacement: ImportPlacement;
+    initialMode?: ImportMode;
     openTargetInWorkspace: boolean;
     onImported?: (result: { file: TFile; placement: ImportPlacement }) => void;
 }
@@ -30,6 +31,9 @@ export class ImportArticleModal extends Modal {
                 plugin: this.plugin,
                 parentFile: this.options.parentFile,
                 defaultPlacement: this.options.defaultPlacement,
+                ...(this.options.initialMode && {
+                    initialMode: this.options.initialMode,
+                }),
                 openTargetInWorkspace: this.options.openTargetInWorkspace,
                 ...(this.options.onImported && {
                     onImported: this.options.onImported,

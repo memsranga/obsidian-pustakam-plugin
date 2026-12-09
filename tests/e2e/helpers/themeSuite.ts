@@ -1605,6 +1605,224 @@ export function registerThemeSuite(theme: ThemeId, scheme: ColorScheme): void {
                     '.pustakam-focus-reader button[aria-label="Close focus read"]'
                 )
                 .click();
+            await browser.waitUntil(
+                async () =>
+                    !(await browser.$(".pustakam-focus-reader").isExisting()),
+                {
+                    timeout: 5000,
+                    timeoutMsg:
+                        "Expected Focus Read overlay to close after URL import",
+                }
+            );
+
+            const guidePath = await browser.executeObsidian(({ app }) => {
+                const file = app.vault
+                    .getMarkdownFiles()
+                    .find((f) => f.basename === "Tether Reading Guide");
+                return file?.path ?? null;
+            });
+            expect(guidePath).toBeTruthy();
+            await obsidianPage.openFile(guidePath!);
+            await browser.waitUntil(
+                async () => (await getActiveFilePath()) === guidePath,
+                {
+                    timeout: 10000,
+                    timeoutMsg: "Expected Tether Reading Guide to reopen",
+                }
+            );
+
+            await browser
+                .$('.workspace-leaf.mod-active button[title="Import article"]')
+                .click();
+            await browser
+                .$("#pustakam-import-url")
+                .waitForDisplayed({ timeout: 8000 });
+            const visibleCloseButtons = await browser.execute(() => {
+                const modal = document.querySelector(
+                    ".modal.pustakam-import-modal"
+                );
+                if (!modal) return -1;
+                return Array.from(
+                    modal.querySelectorAll(
+                        ".modal-close-button, .modal-header-button, .n-import-close"
+                    )
+                ).filter((el) => getComputedStyle(el).display !== "none")
+                    .length;
+            });
+            expect(visibleCloseButtons).toBe(1);
+            await capture(modeDir, `${shotPrefix + 4}-tether-import-url-modal`);
+
+            await clickByText(
+                '.n-import-modal button[role="tab"]',
+                "Manual note"
+            );
+            const manualTitleInput = browser.$("#pustakam-import-title");
+            const manualContentInput = browser.$("#pustakam-import-content");
+            await manualTitleInput.waitForDisplayed({ timeout: 8000 });
+            await manualContentInput.waitForDisplayed({ timeout: 8000 });
+            await manualTitleInput.setValue("Manual Field Notes");
+            await manualContentInput.setValue(
+                "## Key idea\n\nManual notes support **Markdown** and plain text.\n\nSecond paragraph for Focus Read."
+            );
+            await capture(
+                modeDir,
+                `${shotPrefix + 5}-tether-manual-note-modal`
+            );
+
+            await clickByText(".n-import-actions button", "Add note");
+            await browser
+                .$(".pustakam-focus-reader")
+                .waitForDisplayed({ timeout: 15000 });
+            await browser.waitUntil(
+                async () =>
+                    (
+                        await browser
+                            .$(".pustakam-focus-reader .fr-title")
+                            .getText()
+                    ).includes("Manual Field Notes"),
+                {
+                    timeout: 15000,
+                    timeoutMsg:
+                        "Expected created manual note to open in Focus Read",
+                }
+            );
+            await browser.waitUntil(
+                async () =>
+                    (
+                        await browser
+                            .$(".pustakam-focus-reader .fr-article")
+                            .getText()
+                    ).includes("Manual notes support Markdown and plain text."),
+                {
+                    timeout: 10000,
+                    timeoutMsg:
+                        "Expected manual note body to render in Focus Read",
+                }
+            );
+
+            const manualSubpagePath = await browser.executeObsidian(
+                ({ app }) => {
+                    const file = app.vault
+                        .getMarkdownFiles()
+                        .find((f) => f.basename === "Manual Field Notes");
+                    return file?.path ?? null;
+                }
+            );
+            expect(manualSubpagePath).toBeTruthy();
+            const manualFm = await getFrontmatter(manualSubpagePath!);
+            expect(manualFm.tether).toBe(true);
+            expect(manualFm["pustakam-locked"]).toBe(true);
+            expect(await obsidianPage.read(guidePath!)).toContain(
+                "[[Manual Field Notes]]"
+            );
+
+            await capture(
+                modeDir,
+                `${shotPrefix + 6}-tether-manual-note-focus-read`
+            );
+            await browser
+                .$(
+                    '.pustakam-focus-reader button[aria-label="Close focus read"]'
+                )
+                .click();
+            await browser.waitUntil(
+                async () =>
+                    !(await browser.$(".pustakam-focus-reader").isExisting()),
+                {
+                    timeout: 5000,
+                    timeoutMsg:
+                        "Expected Focus Read overlay to close after manual subpage",
+                }
+            );
+
+            await obsidianPage.openFile(guidePath!);
+            await browser.waitUntil(
+                async () => (await getActiveFilePath()) === guidePath,
+                {
+                    timeout: 10000,
+                    timeoutMsg:
+                        "Expected Tether Reading Guide to reopen for same-page manual append",
+                }
+            );
+            await browser.executeObsidian(({ app }) => {
+                (
+                    app as unknown as {
+                        commands: {
+                            executeCommandById: (id: string) => void;
+                        };
+                    }
+                ).commands.executeCommandById(
+                    "pustakam:add-manual-tether-note"
+                );
+            });
+
+            const samePageContentInput = browser.$("#pustakam-import-content");
+            await samePageContentInput.waitForDisplayed({ timeout: 8000 });
+            await clickByText(
+                '.n-import-modal button[role="radio"]',
+                "Same page"
+            );
+            await browser
+                .$("#pustakam-import-title")
+                .setValue("Appended Summary");
+            await samePageContentInput.setValue(
+                "Appended manual plain text note on the existing page."
+            );
+            await clickByText(".n-import-actions button", "Add note");
+
+            await browser
+                .$(".pustakam-focus-reader")
+                .waitForDisplayed({ timeout: 15000 });
+            await browser.waitUntil(
+                async () =>
+                    (
+                        await browser
+                            .$(".pustakam-focus-reader .fr-article")
+                            .getText()
+                    ).includes(
+                        "Appended manual plain text note on the existing page."
+                    ),
+                {
+                    timeout: 10000,
+                    timeoutMsg:
+                        "Expected appended manual note text in Focus Read",
+                }
+            );
+            const guideAfterAppend = await obsidianPage.read(guidePath!);
+            expect(guideAfterAppend).toContain("# Appended Summary");
+            expect(guideAfterAppend).toContain(
+                "Appended manual plain text note on the existing page."
+            );
+            const guideFm = await getFrontmatter(guidePath!);
+            expect(guideFm.tether).toBe(true);
+            expect(guideFm["pustakam-locked"]).toBe(false);
+
+            await browser
+                .$(
+                    '.pustakam-focus-reader button[aria-label="Close focus read"]'
+                )
+                .click();
+            await browser.waitUntil(
+                async () =>
+                    !(await browser.$(".pustakam-focus-reader").isExisting()),
+                {
+                    timeout: 5000,
+                    timeoutMsg:
+                        "Expected Focus Read overlay to close after same-page append",
+                }
+            );
+            await browser.execute(() => {
+                const scroller = document.querySelector(
+                    ".workspace-leaf.mod-active .cm-scroller, .workspace-leaf.mod-active .markdown-preview-view"
+                );
+                if (scroller) {
+                    scroller.scrollTop = scroller.scrollHeight;
+                }
+            });
+            await capture(
+                modeDir,
+                `${shotPrefix + 7}-tether-manual-note-same-page`
+            );
         });
     });
 }

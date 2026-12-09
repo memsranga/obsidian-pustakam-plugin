@@ -177,8 +177,10 @@
     font-family: var(--pustakam-font-sans);
 }
 
-.modal.pustakam-import-modal .modal-close-button {
-    display: none;
+.modal.pustakam-import-modal .modal-close-button,
+.modal.pustakam-import-modal .modal-header-button,
+.modal.pustakam-import-modal .modal-header {
+    display: none !important;
 }
 
 .modal.pustakam-import-modal .modal-content {
@@ -189,6 +191,8 @@
 .n-import-modal {
     display: flex;
     flex-direction: column;
+    max-height: 90vh;
+    overflow-y: auto;
     color: var(--n-text);
 }
 
@@ -255,10 +259,27 @@
     box-sizing: border-box;
 }
 
-.n-import-input:focus {
+.n-import-input:focus,
+.n-import-textarea:focus {
     outline: none;
     border-color: var(--n-accent);
     box-shadow: 0 0 0 2px var(--n-accent-soft);
+}
+
+.n-import-textarea {
+    width: 100%;
+    min-height: 160px;
+    max-height: 45vh;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--n-border-strong);
+    background-color: var(--n-bg);
+    color: var(--n-text);
+    font-family: inherit;
+    font-size: 13.5px;
+    line-height: 1.5;
+    resize: vertical;
+    box-sizing: border-box;
 }
 
 .n-import-existing {

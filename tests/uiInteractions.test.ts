@@ -24,6 +24,7 @@ import DatabaseToolbar from "src/ui/database/DatabaseToolbar.svelte";
 import FilterBar from "src/ui/database/FilterBar.svelte";
 import TableView from "src/ui/database/TableView.svelte";
 import { SidePeekManager } from "src/ui/drawers/sidePeekManager";
+import ImportArticleContent from "src/ui/modals/ImportArticleContent.svelte";
 import MarkdownTopBar from "src/ui/page/MarkdownTopBar.svelte";
 import TopBar from "src/ui/page/TopBar.svelte";
 import CoverPickerPopover from "src/ui/popups/CoverPickerPopover.svelte";
@@ -977,5 +978,89 @@ describe("FilterBar, IconPickerPopover, CoverPickerPopover (items 13, 14)", () =
             state.trackFile("a.md");
             state.notifyFile("a.md");
         }).not.toThrow();
+    });
+});
+
+describe("ImportArticleContent manual note mode", () => {
+    it("switches to Manual note, respects destination choice, and saves into the selected placement", async () => {
+        const parent = Object.assign(new TFile(), {
+            path: "Inbox.md",
+            basename: "Inbox",
+        });
+        const fm: Record<string, unknown> = {};
+        const modify = vi.fn();
+        const openPath = vi.fn().mockResolvedValue(undefined);
+        const openFocus = vi.fn();
+        const onImported = vi.fn();
+        const onClose = vi.fn();
+        const plugin = {
+            app: {
+                vault: {
+                    getMarkdownFiles: () => [parent],
+                    read: vi.fn().mockResolvedValue("Existing body."),
+                    modify,
+                },
+                metadataCache: {
+                    getFileCache: () => null,
+                },
+                fileManager: {
+                    processFrontMatter: vi.fn(
+                        async (
+                            _file: TFile,
+                            update: (data: Record<string, unknown>) => void
+                        ) => update(fm)
+                    ),
+                },
+                workspace: {
+                    getMostRecentLeaf: () => null,
+                },
+            },
+            openPath,
+            focusReaderManager: { openFile: openFocus },
+            refreshPageLeaf: vi.fn(),
+            refreshSidebar: vi.fn(),
+        } as unknown as PustakamPlugin;
+
+        mountComponent(ImportArticleContent, {
+            plugin,
+            parentFile: parent,
+            defaultPlacement: "subpage",
+            openTargetInWorkspace: true,
+            onImported,
+            onClose,
+        });
+
+        expect(host.querySelector("#pustakam-import-url")).not.toBeNull();
+        clickButtonByText(host, "Manual note");
+
+        const titleInput = host.querySelector<HTMLInputElement>(
+            "#pustakam-import-title"
+        )!;
+        const contentInput = host.querySelector<HTMLTextAreaElement>(
+            "#pustakam-import-content"
+        )!;
+        expect(titleInput).not.toBeNull();
+        expect(contentInput).not.toBeNull();
+
+        clickButtonByText(host, "Same page");
+        contentInput.value = "Manual plain text note.";
+        contentInput.dispatchEvent(new Event("input", { bubbles: true }));
+        flushSync();
+
+        clickButtonByText(host, "Add note");
+        await tick();
+        await vi.waitFor(() => expect(onImported).toHaveBeenCalledTimes(1));
+
+        expect(onImported).toHaveBeenCalledWith({
+            file: parent,
+            placement: "same-page",
+        });
+        expect(modify).toHaveBeenCalledWith(
+            parent,
+            "Existing body.\n\nManual plain text note.\n"
+        );
+        expect(openPath).toHaveBeenCalledWith(parent.path);
+        expect(openFocus).toHaveBeenCalledWith(parent, null);
+        expect(onClose).toHaveBeenCalledTimes(1);
     });
 });

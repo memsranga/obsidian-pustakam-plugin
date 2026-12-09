@@ -216,6 +216,18 @@ export function registerPustakamCommands(plugin: PustakamPlugin): void {
             return true;
         },
     });
+
+    plugin.addCommand({
+        id: "add-manual-tether-note",
+        name: "Add manual Tether note",
+        checkCallback: (checking) => {
+            if (!plugin.settings.enableTether) return false;
+            if (!checking) {
+                plugin.openImportArticle({ initialMode: "manual" });
+            }
+            return true;
+        },
+    });
 }
 
 async function mutatePageMeta(

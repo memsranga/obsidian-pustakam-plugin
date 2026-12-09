@@ -11,6 +11,7 @@ import {
     appendLinkToMarkdown,
     articleToMarkdown,
     extractUrlFromFrontmatter,
+    manualNoteToMarkdown,
     normalizeSourceUrl,
     safeNoteTitle,
     serializeInline,
@@ -284,6 +285,46 @@ describe("markdown serialization and note titles", () => {
             })
         ).toBe("https://arxiv.org/abs/1706.03762");
         expect(extractUrlFromFrontmatter({ title: "No url" })).toBeNull();
+    });
+
+    it("serializes manual notes with Tether frontmatter, derived titles, and frontmatter stripping", () => {
+        const fromHeading = manualNoteToMarkdown(
+            {
+                content: "# Notes: Part 1\n\nPlain paragraph.",
+            },
+            new Date("2026-12-02T10:00:00.000Z")
+        );
+        expect(fromHeading.fileTitle).toBe("Notes Part 1");
+        expect(fromHeading.markdown).toContain("tether: true");
+        expect(fromHeading.markdown).toContain("pustakam-locked: true");
+        expect(fromHeading.markdown).toContain(
+            "pustakam-icon: lucide:scan-text"
+        );
+        expect(fromHeading.markdown).toContain(
+            "# Notes: Part 1\n\nPlain paragraph.\n"
+        );
+
+        const withPastedFm = manualNoteToMarkdown(
+            {
+                content:
+                    "---\ntitle: Pasted Title\ntags: [draft]\n---\n\nBody text.",
+            },
+            new Date("2026-12-02T10:00:00.000Z")
+        );
+        expect(withPastedFm.fileTitle).toBe("Pasted Title");
+        expect(withPastedFm.markdown.match(/^---$/gm)).toHaveLength(2);
+        expect(withPastedFm.markdown).toContain("Body text.\n");
+
+        const withRules = manualNoteToMarkdown(
+            {
+                title: "Rules: Test",
+                content: "---\nBetween rules\n---",
+            },
+            new Date("2026-12-02T10:00:00.000Z")
+        );
+        expect(withRules.fileTitle).toBe("Rules Test");
+        expect(withRules.markdown).toContain("# Rules: Test");
+        expect(withRules.markdown).toContain("---\nBetween rules\n---");
     });
 });
 

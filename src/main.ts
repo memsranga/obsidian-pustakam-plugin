@@ -31,7 +31,7 @@ import type {
 import { PustakamDatabaseView } from "src/ui/database/databaseView";
 import { InlineDatabaseChild } from "src/ui/database/inlineDatabaseChild";
 import { SidePeekManager } from "src/ui/drawers/sidePeekManager";
-import type { ImportPlacement } from "src/ingest/importService";
+import type { ImportMode, ImportPlacement } from "src/ingest/importService";
 import { ImportArticleModal } from "src/ui/modals/ImportArticleModal";
 import { QuickFindModal } from "src/ui/modals/QuickFindModal";
 import { FocusReaderManager } from "src/ui/reader/FocusReaderManager";
@@ -624,6 +624,7 @@ export default class PustakamPlugin extends Plugin {
     openImportArticle(options?: {
         parentFile?: TFile | null;
         defaultPlacement?: ImportPlacement;
+        initialMode?: ImportMode;
         openTargetInWorkspace?: boolean;
         onImported?: (result: {
             file: TFile;
@@ -645,6 +646,7 @@ export default class PustakamPlugin extends Plugin {
         new ImportArticleModal(this, {
             parentFile,
             defaultPlacement,
+            ...(options?.initialMode && { initialMode: options.initialMode }),
             openTargetInWorkspace: options?.openTargetInWorkspace ?? true,
             ...(options?.onImported && { onImported: options.onImported }),
         }).open();
